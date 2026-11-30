@@ -54,7 +54,7 @@ pub(crate) fn pki_of(algorithm: &'static rcgen::SignatureAlgorithm) -> Pki {
         KeyPair, KeyUsagePurpose,
     };
     let today = jiff::Timestamp::now()
-        .to_zoned(jiff::tz::TimeZone::UTC)
+        .to_zoned_datetime(jiff::tz::TimeZone::UTC)
         .date();
     let stamp = |date: jiff::civil::Date| {
         rcgen::date_time_ymd(
