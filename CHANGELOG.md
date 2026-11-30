@@ -11,6 +11,11 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [0.34.0] - 2026-11-30
+
+`ihe-atna` and `ehds-logging` build on jiff 1.0 and `fhir-search` 0.2, so
+products pin `=0.34.0` with their own move to jiff 1.0.
+
 ### Added
 
 - A performance gate: `tools/perf-arr` mounts `ihe-atna` as an Audit
@@ -21,6 +26,15 @@ and this project adheres to
   last published release before it publishes; a regression past the
   family's tolerances fails it. `docs/performance.md` states what is
   measured and the latest numbers (#331).
+
+### Changed
+
+- `ihe-atna` and `ehds-logging` build on jiff 1.0 and `fhir-search` 0.2, so
+  the instants, durations and dates they take and hand back (the record's
+  `recorded` time, `RetentionPolicy::retain`, the ITI-81 date range) are
+  jiff 1.0 types; a product takes this release with its own move to jiff
+  1.0. jiff 1.0 renames `Zoned` to `ZonedDateTime`, which only a test
+  named (#339).
 
 ## [0.33.0] - 2026-11-28
 
@@ -1635,7 +1649,8 @@ FerroFED with its tests, and the repository setup. A product that used
   specification guard, CodeQL, Scorecard, Dependabot, and the release lane
   with crates.io Trusted Publishing.
 
-[Unreleased]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.33.0...HEAD
+[Unreleased]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.34.0...HEAD
+[0.34.0]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.33.0...v0.34.0
 [0.33.0]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.32.0...v0.33.0
 [0.32.0]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.31.0...v0.32.0
 [0.31.0]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.30.0...v0.31.0

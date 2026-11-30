@@ -802,14 +802,14 @@ checksum = "d0881ea181b1df73ff77ffaaf9c7544ecc11e82fba9b5f27b262a3c73a332555"
 
 [[package]]
 name = "ehds-logging"
-version = "0.33.0"
+version = "0.34.0"
 dependencies = [
  "async-trait",
  "base64 0.23.1",
  "fhir-types",
  "flate2",
  "ihe-atna",
- "jiff",
+ "jiff 1.0.3",
  "jsonschema",
  "openehr-base",
  "proptest",
@@ -929,7 +929,7 @@ dependencies = [
  "hyper",
  "hyper-util",
  "ipnet",
- "jiff",
+ "jiff 0.2.46",
  "opentelemetry",
  "pin-project-lite",
  "reqwest",
@@ -963,7 +963,7 @@ dependencies = [
  "ferrohealth-secret",
  "ferrohealth-server",
  "http",
- "jiff",
+ "jiff 0.2.46",
  "reqwest",
  "rustls",
  "secrecy",
@@ -1002,11 +1002,11 @@ dependencies = [
 
 [[package]]
 name = "fhir-search"
-version = "0.1.131"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "be5dab1500c0cd3a318de1277ce59697fb4428bd253130a08cc823fa25b71a36"
+checksum = "b0560b4c043dbb5a6b81298462b14c209c999a24500d5994743e310c9e53c55b"
 dependencies = [
- "jiff",
+ "jiff 1.0.3",
  "thiserror",
  "unicode-normalization",
 ]
@@ -1507,7 +1507,7 @@ dependencies = [
 
 [[package]]
 name = "ihe-atna"
-version = "0.33.0"
+version = "0.34.0"
 dependencies = [
  "async-trait",
  "base64 0.23.1",
@@ -1519,7 +1519,7 @@ dependencies = [
  "fhir-search",
  "fhir-types",
  "http",
- "jiff",
+ "jiff 1.0.3",
  "percent-encoding",
  "quick-xml",
  "rcgen",
@@ -1580,8 +1580,22 @@ version = "0.2.46"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "175dc66334db3b9ab9985bf8b61cfed50dc16d20964bb47f9e479adcae984a7f"
 dependencies = [
- "jiff-core",
- "jiff-static",
+ "jiff-core 0.1.8",
+ "jiff-static 0.2.46",
+ "log",
+ "portable-atomic",
+ "portable-atomic-util",
+ "serde_core",
+]
+
+[[package]]
+name = "jiff"
+version = "1.0.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "107f2e89536b6818514025f6787b0d94d819e54fe3b40365275fc753de485b3f"
+dependencies = [
+ "jiff-core 1.0.2",
+ "jiff-static 1.0.3",
  "log",
  "portable-atomic",
  "portable-atomic-util",
@@ -1598,15 +1612,36 @@ dependencies = [
 ]
 
 [[package]]
+name = "jiff-core"
+version = "1.0.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d44c923edf2bf456a982253f1a9ee1f6e89e421dffd0065d9b9a581da0def58f"
+dependencies = [
+ "log",
+]
+
+[[package]]
 name = "jiff-static"
 version = "0.2.46"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c7b1af7547d47354bc438d797e3854601bde8f8d185780c5ba4ab27afa54f1ba"
 dependencies = [
- "jiff-core",
+ "jiff-core 0.1.8",
  "proc-macro2",
  "quote",
  "syn 2.0.119",
+]
+
+[[package]]
+name = "jiff-static"
+version = "1.0.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4996f71e569e3a3e32b925c28ef8f0027dc30bb1d594b33eeda409eea185f5c8"
+dependencies = [
+ "jiff-core 1.0.2",
+ "proc-macro2",
+ "quote",
+ "syn 3.0.10",
 ]
 
 [[package]]
@@ -2093,13 +2128,13 @@ checksum = "9b4f627cb1b25917193a259e49bdad08f671f8d9708acfd5fe0a8c1455d87220"
 
 [[package]]
 name = "perf-arr"
-version = "0.33.0"
+version = "0.34.0"
 dependencies = [
  "async-trait",
  "axum",
  "fhir-types",
  "ihe-atna",
- "jiff",
+ "jiff 1.0.3",
  "rcgen",
  "rustls",
  "secrecy",
