@@ -11,16 +11,18 @@ and this project adheres to
 
 ## [Unreleased]
 
-## [0.36.0] - 2026-12-01
+## [0.37.0] - 2026-12-01
 
-`ehds-logging` codes the assurance level as its eIDAS URI, which changes
-the wire form of every record that carries one and renames
-`AssuranceLevel::code` to `AssuranceLevel::uri`, and `ihe-atna` derives a
-record's outcome from an HTTP status as FHIR R4 `audit-event-outcome`
-relates them. The FHIR Feed forwarder honours `Retry-After`, so a
-product's `FeedClient` passes the answer's header fields to
-`FeedAnswer::new`. Products pin `=0.36.0`, call `.uri()` where they
-called `.code()` on an assurance level, and write
+This release follows 0.35.0: 0.36.0 was skipped because the move to
+`fhir-types` 0.7 needed its own minor. `ehds-logging` codes the assurance
+level as its eIDAS URI, which changes the wire form of every record that
+carries one and renames `AssuranceLevel::code` to `AssuranceLevel::uri`,
+and `ihe-atna` derives a record's outcome from an HTTP status as FHIR R4
+`audit-event-outcome` relates them. The FHIR Feed forwarder honours
+`Retry-After`, so a product's `FeedClient` passes the answer's header
+fields to `FeedAnswer::new`. Both crates build on `fhir-types` 0.7.
+Products pin `=0.37.0` with their own move to `fhir-types` 0.7, call
+`.uri()` where they called `.code()` on an assurance level, and write
 `FeedAnswer::new(status, &headers, body)`.
 
 ### Changed
@@ -44,6 +46,11 @@ called `.code()` on an assurance level, and write
   fields, so a product's `FeedClient` passes `&headers` beside the status
   and body; `FeedError::Unavailable` carries `retry_after` and
   `FeedError::retry_after` reads it (#352).
+- `ihe-atna` and `ehds-logging` build on `fhir-types` 0.7, whose only
+  change is `useSupplement` on the `CodeSystem/$validate-code` contract,
+  so the `AuditEvent`, `Bundle` and `OperationOutcome` types they take and
+  hand back are 0.7 types and a product carries one copy of the FHIR model
+  beside a terminology client on 0.7 (#358).
 
 ### Fixed
 
@@ -1722,8 +1729,8 @@ FerroFED with its tests, and the repository setup. A product that used
   specification guard, CodeQL, Scorecard, Dependabot, and the release lane
   with crates.io Trusted Publishing.
 
-[Unreleased]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.36.0...HEAD
-[0.36.0]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.35.0...v0.36.0
+[Unreleased]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.37.0...HEAD
+[0.37.0]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.35.0...v0.37.0
 [0.35.0]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.34.0...v0.35.0
 [0.34.0]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.33.0...v0.34.0
 [0.33.0]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.32.0...v0.33.0
