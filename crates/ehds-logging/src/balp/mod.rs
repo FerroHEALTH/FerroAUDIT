@@ -24,8 +24,11 @@
 //! 1.1.4 §3:5.7.5.4 maps the IHE IUA `subject_name` and
 //! `national_provider_identifier`; the assurance level of the
 //! authentication, when one was established, as an `ihe-assuranceLevel`
-//! extension coded `low`, `substantial` or `high` (Regulation (EU) No
-//! 910/2014 Art 8(2)); and who acts, `person` or `client`, as its `role`.
+//! extension coded with the eIDAS level's URI, such as
+//! `http://eidas.europa.eu/LoA/substantial`, in the system
+//! `urn:ietf:rfc:3986` (Regulation (EU) No 910/2014 Art 8(2), the IANA
+//! Level of Assurance Profiles registry); and who acts, `person` or
+//! `client`, as its `role`.
 //!
 //! The data a read, create, update or delete accessed is `entity:data`,
 //! named by `Request::resource` as the recording system declares its ids
@@ -233,7 +236,8 @@ use crate::classify::{Basis, Classification};
 use crate::emergency::Emergency;
 use crate::label::Label;
 use crate::record::{
-    AccessRecord, Action, Origin, Outcome, PartyRef, PatientIdentifier, PatientLookup, Population,
+    AccessRecord, Action, AssuranceLevel, Origin, Outcome, PartyRef, PatientIdentifier,
+    PatientLookup, Population,
 };
 use crate::regulatory::Regulatory;
 use crate::retention::Retention;
@@ -438,9 +442,7 @@ pub fn exchange_with(
         .with_person_id(accessor.party().map(person_id))
         .with_name(accessor.professional.name.clone())
         .with_provider_identifier(accessor.professional.identifier.clone())
-        // NOTE: no specification governs these codes: our own design; BALP 1.1.4 leaves the
-        // assuranceLevel vocabulary open.
-        .with_assurance(accessor.assurance.map(|level| code(level.code())))
+        .with_assurance(accessor.assurance.map(assurance))
         .with_roles(roles);
     let client = Peer {
         who: accessor
@@ -480,6 +482,19 @@ fn person_id(party: &PartyRef) -> PersonId {
     PersonId {
         system: Some(party.namespace.clone()).filter(|namespace| is_uri(namespace)),
         value: party.id.clone(),
+    }
+}
+
+/// The `ihe-assuranceLevel` coding of `level`: its eIDAS URI as a code in
+/// the URI system.
+fn assurance(level: AssuranceLevel) -> Code {
+    // NOTE: BALP 1.1.4 ihe-assuranceLevel binds SecurityTrustAssuranceObservationValue only
+    // preferred, and that value set holds no eIDAS level of Regulation (EU) No 910/2014 Art 8(2).
+    Code {
+        // NOTE: FHIR R4 terminologies-systems §4.3.0 defers an unlisted system to the HL7 OID
+        // registry, whose NamingSystem `uri` (2.16.840.1.113883.4.873) is urn:ietf:rfc:3986.
+        system: Some(String::from("urn:ietf:rfc:3986")),
+        code: level.uri().to_owned(),
     }
 }
 
