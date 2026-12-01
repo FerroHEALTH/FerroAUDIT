@@ -75,7 +75,7 @@ fn repository(server: &MockServer) -> FeedRepository {
 }
 
 /// One synthetic ITI-83 record naming the patient `value`.
-fn record(value: &str) -> SecretSlice<u8> {
+pub(super) fn record(value: &str) -> SecretSlice<u8> {
     Exchange {
         kind: kind(),
         recorded: jiff::Timestamp::UNIX_EPOCH,

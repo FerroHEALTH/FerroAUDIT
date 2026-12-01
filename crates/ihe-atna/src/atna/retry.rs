@@ -14,6 +14,11 @@
 //! fresh round. Each wait is jittered to between half of it and all of it, so
 //! senders that failed together do not retry together. No specification
 //! governs the schedule: our own design.
+//!
+//! A FHIR Feed repository that answers `503` or `429` with `Retry-After`
+//! names the wait itself (RFC 9110 §10.2.3, RFC 6585 §4): the forwarder
+//! waits that long, unjittered, and at most [`Retry::max_backoff`], and the
+//! failure still counts toward the round.
 
 use std::time::Duration;
 
@@ -126,6 +131,19 @@ impl Backoff {
         }
     }
 
+    /// Counts a failed attempt and returns the wait before the next one:
+    /// `asked`, the wait the other party asked for, held to
+    /// [`Retry::max_backoff`], when it asked for one, and the round's own
+    /// wait otherwise.
+    #[cfg(feature = "feed")]
+    pub(crate) fn failed_asking(&mut self, asked: Option<Duration>) -> Wait {
+        let own = self.failed();
+        match asked {
+            Some(asked) => Wait::Asked(asked.min(self.policy.max_backoff)),
+            None => Wait::Own(own),
+        }
+    }
+
     /// Counts a failed attempt and returns the wait before the next one.
     pub(crate) fn failed(&mut self) -> Duration {
         self.failures = self.failures.saturating_add(1);
@@ -143,6 +161,17 @@ impl Backoff {
         self.next = self.policy.initial_backoff;
         self.failures = 0;
     }
+}
+
+/// The wait before the next attempt after a failed one.
+#[cfg(feature = "feed")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Wait {
+    /// The round's own wait, which the forwarder jitters.
+    Own(Duration),
+    /// The wait the other party asked for, which the forwarder waits out in
+    /// full: a shorter one would retry before the time it named.
+    Asked(Duration),
 }
 
 #[cfg(test)]
@@ -225,6 +254,30 @@ mod tests {
             250 * MS,
             Retry::capped_at(MS).max_backoff(),
             "raised to the first wait"
+        );
+    }
+
+    #[cfg(feature = "feed")]
+    #[test]
+    fn an_asked_wait_is_held_to_max_backoff_and_counts_toward_the_round() {
+        use super::Wait;
+        let policy = Retry::new(3, 10 * MS, 1000 * MS).expect("a policy");
+        let mut backoff = Backoff::new(policy);
+        assert_eq!(Wait::Asked(300 * MS), backoff.failed_asking(Some(300 * MS)));
+        assert_eq!(
+            Wait::Asked(1000 * MS),
+            backoff.failed_asking(Some(3600 * 1000 * MS)),
+            "no longer than max_backoff"
+        );
+        assert_eq!(
+            Wait::Own(1000 * MS),
+            backoff.failed_asking(None),
+            "the third failure ends the round"
+        );
+        assert_eq!(
+            Wait::Own(10 * MS),
+            backoff.failed_asking(None),
+            "a new round"
         );
     }
 

@@ -5,7 +5,8 @@
 //! sends it (the `RESTful` ATNA supplement, ITI TF-2 §3.20.4.2); the hygiene
 //! of the patient identifier a record carries, what a described entity and a
 //! user add to it, where it carries the purposes of use, and a record of
-//! each BALP 1.1.4 pattern beside the `RESTful` ones.
+//! each BALP 1.1.4 pattern beside the `RESTful` ones, and the wait a
+//! repository's `Retry-After` asks of the feed.
 
 mod content;
 #[cfg(feature = "feed")]
@@ -20,6 +21,8 @@ pub(crate) mod outbound;
 mod patterns;
 mod purposes;
 mod rendering;
+#[cfg(feature = "feed")]
+mod retry_after;
 
 use ihe_atna::balp::{NetworkAddress, Observer};
 use ihe_atna::user::{OnBehalfOf, PurposeOfUse, User};

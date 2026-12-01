@@ -201,6 +201,17 @@ in rounds:
 A constructor that takes only the longest wait starts at 250 ms and never
 ends a round. No specification governs the backoff: our own design.
 
+A FHIR Feed repository that answers `503` (RFC 9110 §15.6.4) or `429`
+(RFC 6585 §4) with `Retry-After` names the wait itself (RFC 9110
+§10.2.3), as a number of seconds or an HTTP-date in any of its three forms
+(§5.6.7). The forwarder waits that long, unjittered so it never asks
+sooner than the repository named, and at most `max_backoff`, so a
+repository cannot stall the trail past the operator's bound. The failure
+still counts toward the round. A field that is absent, unreadable or names
+no wait to come, and a `Retry-After` on any other status, leave the own
+backoff in place. The record stays at the head of the spool through the
+wait, so nothing is dropped or reordered.
+
 The forwarder delivers from any `Outbox`: the spool is one, and a product
 that keeps its records in its own durable store, such as a database table,
 implements the trait and gets the same delivery, backoff and quarantine
