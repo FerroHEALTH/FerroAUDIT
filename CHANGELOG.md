@@ -11,6 +11,12 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [0.35.0] - 2026-12-01
+
+`ehds-logging`'s declared access-log label serializes and, behind the
+`schema` feature, derives `JsonSchema`, and `ihe-atna` writes a BALP
+record for less CPU, so products pin `=0.35.0`.
+
 ### Added
 
 - `ehds-logging`'s `schema` feature also derives `schemars::JsonSchema` on
@@ -1672,7 +1678,8 @@ FerroFED with its tests, and the repository setup. A product that used
   specification guard, CodeQL, Scorecard, Dependabot, and the release lane
   with crates.io Trusted Publishing.
 
-[Unreleased]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.34.0...HEAD
+[Unreleased]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.35.0...HEAD
+[0.35.0]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.34.0...v0.35.0
 [0.34.0]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.33.0...v0.34.0
 [0.33.0]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.32.0...v0.33.0
 [0.32.0]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.31.0...v0.32.0
