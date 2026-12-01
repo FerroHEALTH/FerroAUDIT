@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 
 //! What a record writes beyond its pattern's fixed codings: a subtype known
-//! only at run time, the DICOM event codes, the major-failure outcome,
+//! only at run time, the DICOM event codes, the major-failure outcome and
+//! the outcome of an HTTP answer by its status class,
 //! `outcomeDesc` and `source.type` (FHIR R4 `AuditEvent`), the token's `jti`
 //! at `agent[user].policy` (BALP 1.1.4 §3:5.7.5.4) with any other policy
 //! after it, a user with no OAuth
@@ -143,6 +144,33 @@ fn a_major_failure_is_written_as_twelve() {
     let mut exchange = exchange(OnBehalfOf::System);
     exchange.outcome = Outcome::MajorFailure;
     assert_eq!(written(&exchange)["outcome"], "12");
+}
+
+/// FHIR R4 `audit-event-outcome`: `4` is "often equivalent to an HTTP 400
+/// response" and `8`, an unexpected error, "often equivalent to an HTTP 500
+/// response".
+#[test]
+fn an_answer_is_coded_by_its_status_class() {
+    use http::StatusCode;
+    for (status, code) in [
+        (Some(StatusCode::OK), "0"),
+        (Some(StatusCode::CREATED), "0"),
+        (Some(StatusCode::NO_CONTENT), "0"),
+        (Some(StatusCode::BAD_REQUEST), "4"),
+        (Some(StatusCode::UNAUTHORIZED), "4"),
+        (Some(StatusCode::NOT_FOUND), "4"),
+        (Some(StatusCode::TOO_MANY_REQUESTS), "4"),
+        (Some(StatusCode::NOT_MODIFIED), "4"),
+        (Some(StatusCode::INTERNAL_SERVER_ERROR), "8"),
+        (Some(StatusCode::BAD_GATEWAY), "8"),
+        (Some(StatusCode::SERVICE_UNAVAILABLE), "8"),
+        (Some(StatusCode::GATEWAY_TIMEOUT), "8"),
+        (None, "8"),
+    ] {
+        let mut exchange = exchange(OnBehalfOf::System);
+        exchange.outcome = Outcome::of_answer(status);
+        assert_eq!(written(&exchange)["outcome"], code, "{status:?}");
+    }
 }
 
 /// FHIR R4 `AuditEvent.outcomeDesc` and `AuditEvent.source.type`.

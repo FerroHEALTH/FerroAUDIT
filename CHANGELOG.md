@@ -11,6 +11,16 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Fixed
+
+- `ihe-atna` codes `AuditEvent.outcome` by FHIR R4 `audit-event-outcome`,
+  which calls `4` "often equivalent to an HTTP 400 response" and `8` an
+  unexpected error "often equivalent to an HTTP 500 response":
+  `balp::Outcome::of_answer` gives `0` for a `2xx`, `8` for a `5xx` or no
+  answer, and `4` for any other status, and the outcome docs of both crates
+  cite the code system. A product that wrote `MinorFailure` for a `5xx`
+  writes `Outcome::of_answer(Some(status))` (#353).
+
 ## [0.35.0] - 2026-12-01
 
 `ehds-logging`'s declared access-log label serializes and, behind the
