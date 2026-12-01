@@ -56,15 +56,20 @@ pub enum Action {
     Delete,
 }
 
-/// How the access ended.
+/// How the access ended, in the four outcomes of FHIR R4
+/// `audit-event-outcome`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum Outcome {
     /// The data were delivered or written as asked.
     Success,
-    /// The access was answered with a failure, or with less than asked.
+    /// The access was refused for a cause the request carries, or answered
+    /// with less than asked: an HTTP `4xx` answer ("often equivalent to an
+    /// HTTP 400 response").
     MinorFailure,
-    /// The access failed on the side that records it.
+    /// The access failed on an unexpected error on the side that records
+    /// it: an HTTP `5xx` answer ("often equivalent to an HTTP 500
+    /// response").
     SeriousFailure,
     /// The access failed and left the recording system unavailable.
     MajorFailure,

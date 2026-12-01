@@ -388,20 +388,22 @@ pub struct EventKind {
 }
 
 /// How an exchange ended, as `AuditEvent.outcome` codes it (FHIR R4
-/// `audit-event-outcome`).
+/// `audit-event-outcome`, system `http://hl7.org/fhir/audit-event-outcome`).
 ///
-/// The codes leave the meaning of a failure to the recording application;
-/// an answer and its absence are told apart (no specification governs the
-/// choice: our own design, the one the ITI-55 audit message makes).
+/// The code system relates two codes to HTTP: `4` is "often equivalent to
+/// an HTTP 400 response" and `8`, an unexpected error, "often equivalent to
+/// an HTTP 500 response". [`Outcome::of_answer`] derives the outcome of an
+/// HTTP exchange so.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum Outcome {
-    /// `0`, success: the answer was read as the transaction's answer.
+    /// `0`, success: the operation completed, with warnings or not.
     Success,
-    /// `4`, minor failure: the other party answered with a failure, or with
-    /// an answer that does not hold to the transaction.
+    /// `4`, minor failure: the action failed for a cause the request
+    /// carries, such as an HTTP `4xx` answer.
     MinorFailure,
-    /// `8`, serious failure: no answer arrived.
+    /// `8`, serious failure: the action failed on an unexpected error, such
+    /// as an HTTP `5xx` answer or no answer at all.
     SeriousFailure,
     /// `12`, major failure: the recording application is now unavailable
     /// (FHIR R4 `audit-event-outcome`; DICOM PS3.15 A.5.1
@@ -418,6 +420,22 @@ impl Outcome {
             Self::MinorFailure => "4",
             Self::SeriousFailure => "8",
             Self::MajorFailure => "12",
+        }
+    }
+
+    /// The outcome of an HTTP exchange whose final answer had `status`, or
+    /// that had no answer when `status` is `None`: a `2xx` is
+    /// [`Outcome::Success`], a `5xx` or no answer [`Outcome::SeriousFailure`],
+    /// and every other status [`Outcome::MinorFailure`].
+    #[must_use]
+    pub fn of_answer(status: Option<http::StatusCode>) -> Self {
+        // NOTE: FHIR R4 audit-event-outcome relates 4 to an HTTP 400 and 8, an unexpected
+        // error, to an HTTP 500; a status of neither class is a failure the request met.
+        match status {
+            Some(status) if status.is_success() => Self::Success,
+            Some(status) if status.is_server_error() => Self::SeriousFailure,
+            Some(_) => Self::MinorFailure,
+            None => Self::SeriousFailure,
         }
     }
 }

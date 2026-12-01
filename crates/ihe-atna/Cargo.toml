@@ -64,6 +64,7 @@ balp = [
   "dep:url",
   "dep:fhir-types",
   "fhir-types/r4-resources",
+  "dep:http",
   "dep:serde_json",
 ]
 # Retrieve ATNA Audit Event (ITI-81): the query an Audit Consumer sends, read
