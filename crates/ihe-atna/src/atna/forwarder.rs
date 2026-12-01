@@ -786,6 +786,7 @@ mod tests {
         );
 
         stall.release();
+        stored(&forwarder, 1).await;
         let (mut stream, _) = tokio::time::timeout(SLACK, listener.accept())
             .await
             .expect("the forwarder connects once the message is stored")
@@ -807,6 +808,26 @@ mod tests {
         assert_eq!(0, status.depth.messages);
         running.abort();
         assert!(!logs.text().contains(PATIENT), "{}", logs.text());
+    }
+
+    /// Waits at most [`SLACK`] until `messages` are stored, counting those
+    /// already delivered, and asserts they are.
+    // NOTE: no specification governs this: our own design; the store after a stall
+    // writes and flushes the segment, so the connect is timed only once it has ended (#354).
+    async fn stored(forwarder: &Forwarder, messages: u64) {
+        let held = |status: super::Status| {
+            u64::try_from(status.depth.messages)
+                .unwrap_or(u64::MAX)
+                .saturating_add(status.delivered)
+        };
+        let until = Instant::now() + SLACK;
+        while held(forwarder.status()) < messages && Instant::now() < until {
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+        assert!(
+            held(forwarder.status()) >= messages,
+            "stored once the stalled write ends"
+        );
     }
 
     /// The RFC 5425 frame of `text`.
@@ -863,6 +884,7 @@ mod tests {
         assert_eq!(0, forwarder.status().depth.messages, "nothing stored yet");
 
         stall.release();
+        stored(&forwarder, 2).await;
         let (mut stream, _) = tokio::time::timeout(SLACK, listener.accept())
             .await
             .expect("the forwarder connects once a message is stored")
