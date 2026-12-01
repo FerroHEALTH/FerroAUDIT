@@ -68,3 +68,26 @@ fn the_regulatory_schema_admits_a_declaration_and_refuses_an_unknown_point() {
         assert!(!validator.is_valid(&refused), "{refused} is accepted");
     }
 }
+
+#[test]
+fn the_label_schema_admits_a_system_and_a_code_and_refuses_anything_else() {
+    use ehds_logging::label::DeclaredLabel;
+
+    let validator = jsonschema::draft202012::new(schemars::schema_for!(DeclaredLabel).as_value())
+        .expect("the schema compiles");
+    let declared = json!({"system": "urn:oid:2.999.1", "code": "Qz7-label"});
+    assert!(validator.is_valid(&declared), "{declared} is refused");
+    let label: DeclaredLabel = serde_json::from_value(declared).expect("serde reads it");
+    assert_eq!(
+        (label.system.as_str(), label.code.as_str()),
+        ("urn:oid:2.999.1", "Qz7-label")
+    );
+    for refused in [
+        json!({"system": "urn:oid:2.999.1"}),
+        json!({"code": "Qz7-label"}),
+        json!({"system": "urn:oid:2.999.1", "code": "Qz7-label", "display": "x"}),
+        json!({"system": 1, "code": "Qz7-label"}),
+    ] {
+        assert!(!validator.is_valid(&refused), "{refused} is accepted");
+    }
+}
