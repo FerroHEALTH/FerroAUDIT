@@ -135,11 +135,12 @@ impl FeedClient for Smart {
                 other => FeedSendError::Credentials(Box::new(other)),
             })?;
         let status = answer.status();
+        let headers = answer.headers().clone();
         let body = answer
             .bytes()
             .await
             .map_err(|error| FeedSendError::Transport(Box::new(error.without_url())))?;
-        Ok(FeedAnswer::new(status, body.to_vec()))
+        Ok(FeedAnswer::new(status, &headers, body.to_vec()))
     }
 }
 

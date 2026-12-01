@@ -17,8 +17,11 @@ and this project adheres to
 the wire form of every record that carries one and renames
 `AssuranceLevel::code` to `AssuranceLevel::uri`, and `ihe-atna` derives a
 record's outcome from an HTTP status as FHIR R4 `audit-event-outcome`
-relates them, so products pin `=0.36.0` and call `.uri()` where they
-called `.code()` on an assurance level.
+relates them. The FHIR Feed forwarder honours `Retry-After`, so a
+product's `FeedClient` passes the answer's header fields to
+`FeedAnswer::new`. Products pin `=0.36.0`, call `.uri()` where they
+called `.code()` on an assurance level, and write
+`FeedAnswer::new(status, &headers, body)`.
 
 ### Changed
 
@@ -32,6 +35,15 @@ called `.code()` on an assurance level.
   set holds no eIDAS level, and the HL7 OID registry's `uri` naming system
   is `urn:ietf:rfc:3986`. `AssuranceLevel::code` becomes
   `AssuranceLevel::uri` (#351).
+- The FHIR Feed forwarder honours `Retry-After` (RFC 9110 §10.2.3) on a
+  `503` or a `429` (RFC 6585 §4): it waits the seconds or until the
+  HTTP-date the field names, unjittered and at most the repository's
+  `between_rounds`, and keeps its own backoff when the field is absent,
+  unreadable or names no wait to come. Every record stays spooled, in
+  order, through the wait. `FeedAnswer::new` takes the answer's header
+  fields, so a product's `FeedClient` passes `&headers` beside the status
+  and body; `FeedError::Unavailable` carries `retry_after` and
+  `FeedError::retry_after` reads it (#352).
 
 ### Fixed
 

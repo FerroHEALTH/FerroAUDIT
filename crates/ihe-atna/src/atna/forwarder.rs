@@ -41,6 +41,8 @@ use super::chain;
 use super::feed::{FeedError, FeedRepository};
 #[cfg(feature = "atna")]
 use super::repository::{Connection, Repository};
+#[cfg(feature = "feed")]
+use super::retry::Wait;
 use super::retry::{Backoff, Retry};
 use super::spool::reserve::Reservation;
 use super::spool::{Depth, Spool, SpoolError, Stored};
@@ -614,7 +616,7 @@ impl<O: Outbox> Forwarder<O> {
                         records = records.len(),
                         "a Bundle of AuditEvents could not be delivered; they stay spooled"
                     );
-                    self.back_off(&mut backoff).await;
+                    self.back_off_asked(&mut backoff, error.retry_after()).await;
                     continue;
                 }
             };
@@ -642,7 +644,7 @@ impl<O: Outbox> Forwarder<O> {
                             error = %chain(&error),
                             "an AuditEvent could not be delivered; it stays spooled"
                         );
-                        self.back_off(&mut backoff).await;
+                        self.back_off_asked(&mut backoff, error.retry_after()).await;
                         break;
                     }
                 }
@@ -672,12 +674,29 @@ impl<O: Outbox> Forwarder<O> {
     /// Records a failed attempt and waits about as long as `backoff` says
     /// for it. A stop ends the wait early.
     async fn back_off(&self, backoff: &mut Backoff) {
+        let wait = backoff.failed();
+        self.wait_out(jittered(wait)).await;
+    }
+
+    /// Records a failed attempt and waits the `asked` wait the repository's
+    /// `Retry-After` named, held to the policy's longest wait, or about as
+    /// long as `backoff` says when it named none. A stop ends the wait early.
+    #[cfg(feature = "feed")]
+    async fn back_off_asked(&self, backoff: &mut Backoff, asked: Option<Duration>) {
+        let wait = match backoff.failed_asking(asked) {
+            Wait::Asked(wait) => wait,
+            Wait::Own(wait) => jittered(wait),
+        };
+        self.wait_out(wait).await;
+    }
+
+    /// Counts a retry and waits `wait`, or until a stop.
+    async fn wait_out(&self, wait: Duration) {
         self.reachable.store(false, Ordering::Relaxed);
         self.retries.fetch_add(1, Ordering::Relaxed);
-        let wait = backoff.failed();
         tokio::select! {
             () = self.stopped() => {}
-            () = tokio::time::sleep(jittered(wait)) => {}
+            () = tokio::time::sleep(wait) => {}
         }
     }
 }

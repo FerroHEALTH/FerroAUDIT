@@ -186,7 +186,11 @@ impl FeedClient for InProcess {
             Some(resource) => serde_json::to_vec(&resource).expect("the answer is written"),
             None => Vec::new(),
         };
-        Ok(FeedAnswer::new(answer.status, body))
+        Ok(FeedAnswer::new(
+            answer.status,
+            &http::HeaderMap::new(),
+            body,
+        ))
     }
 }
 

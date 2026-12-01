@@ -18,16 +18,20 @@
 //! no retry of the same record changes; a `401` is
 //! [`FeedError::Unauthorized`], a fault of the credential and never of the
 //! record; and every other failure is [`FeedError::Unavailable`], which a
-//! later attempt may get past.
+//! later attempt may get past. A `503` or `429` that carries `Retry-After`
+//! (RFC 9110 §10.2.3, RFC 6585 §4) names the wait the forwarder takes
+//! before that attempt, up to the repository's `between_rounds`.
 //!
 //! The request goes out through the caller's [`FeedClient`], so the library
 //! depends on no HTTP client and no auth library. The caller's client owns
 //! the TLS, the timeouts, the credential and its renewal (a client
 //! credentials token renewed once on a `401`, as RFC 6750 §3.1 has a client
-//! do on `invalid_token`) and the tries of one round. The
+//! do on `invalid_token`) and the tries of one round, and hands the last
+//! answer's header fields to [`FeedAnswer::new`]. The
 //! [`Forwarder`](super::forwarder::Forwarder) waits the repository's
-//! `between_rounds` after each failed send and never gives a record up. The
-//! seam is our own design: no specification governs it.
+//! `between_rounds`, or the shorter wait a `Retry-After` asks for, after
+//! each failed send and never gives a record up. The seam is our own
+//! design: no specification governs it.
 //!
 //! The record names a patient, so the repository is reached over TLS unless
 //! the caller accepts clear text by name ([`FeedRepository::cleartext`]). The
@@ -85,11 +89,12 @@
 //!                 other => FeedSendError::Credentials(Box::new(other)),
 //!             })?;
 //!         let status = answer.status();
+//!         let headers = answer.headers().clone();
 //!         let body = answer
 //!             .bytes()
 //!             .await
 //!             .map_err(|error| FeedSendError::Transport(Box::new(error.without_url())))?;
-//!         Ok(FeedAnswer::new(status, body.to_vec()))
+//!         Ok(FeedAnswer::new(status, &headers, body.to_vec()))
 //!     }
 //! }
 //!
@@ -149,7 +154,7 @@ use std::fmt;
 use std::sync::Arc;
 use std::time::Duration;
 
-use http::StatusCode;
+use http::{HeaderMap, StatusCode};
 use secrecy::{ExposeSecret, SecretSlice};
 use url::Url;
 
@@ -173,7 +178,7 @@ pub trait FeedClient: Send + Sync {
 
     /// Posts `body` as `content_type` to `url` with the repository's
     /// credential, in one round of the client's tries, and returns the last
-    /// answer's status and body.
+    /// answer's status, header fields and body.
     ///
     /// # Errors
     ///
@@ -188,18 +193,28 @@ pub trait FeedClient: Send + Sync {
     ) -> Result<FeedAnswer, FeedSendError>;
 }
 
-/// A repository's answer: its status and its body. `Debug` shows the status
-/// and the body's length, never the body.
+/// A repository's answer: its status, the wait its `Retry-After` field
+/// names, and its body. `Debug` shows the status, the wait and the body's
+/// length, never the body.
 pub struct FeedAnswer {
     status: StatusCode,
+    retry_after: Option<Duration>,
     body: Vec<u8>,
 }
 
 impl FeedAnswer {
-    /// The answer of `status` with `body`.
+    /// The answer of `status` with the header fields `headers` and `body`.
+    ///
+    /// Of the fields it reads `Retry-After` alone (RFC 9110 §10.2.3), as a
+    /// number of seconds or an HTTP-date counted from now, and keeps no
+    /// other.
     #[must_use]
-    pub fn new(status: StatusCode, body: Vec<u8>) -> Self {
-        Self { status, body }
+    pub fn new(status: StatusCode, headers: &HeaderMap, body: Vec<u8>) -> Self {
+        Self {
+            status,
+            retry_after: super::retry_after::wait(headers, jiff::Timestamp::now()),
+            body,
+        }
     }
 
     /// The status.
@@ -213,6 +228,7 @@ impl fmt::Debug for FeedAnswer {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("FeedAnswer")
             .field("status", &self.status)
+            .field("retry_after", &self.retry_after)
             .field("body", &self.body.len())
             .finish()
     }
@@ -274,7 +290,24 @@ pub enum FeedError {
     Unavailable {
         /// The HTTP status.
         status: StatusCode,
+        /// The wait the answer's `Retry-After` field asks for, on a `503`
+        /// (RFC 9110 §15.6.4) or a `429` (RFC 6585 §4); `None` for any other
+        /// status and for a field that is absent, unreadable or names no
+        /// wait to come.
+        retry_after: Option<Duration>,
     },
+}
+
+impl FeedError {
+    /// The wait the repository asked for before the next attempt, when it
+    /// answered [`FeedError::Unavailable`] with one.
+    #[must_use]
+    pub fn retry_after(&self) -> Option<Duration> {
+        match self {
+            Self::Unavailable { retry_after, .. } => *retry_after,
+            Self::Rejected { .. } | Self::Unauthorized | Self::Send(_) => None,
+        }
+    }
 }
 
 /// An Audit Record Repository's FHIR Feed endpoint, reached through the
@@ -372,7 +405,7 @@ impl FeedRepository {
             .post(&self.endpoint, FHIR_JSON, record.expose_secret())
             .await
             .map_err(FeedError::Send)?;
-        outcome(answer.status)
+        outcome(answer.status, answer.retry_after)
     }
 
     /// Posts `records`, each one `AuditEvent` as FHIR JSON, as one Bundle of
@@ -407,16 +440,22 @@ impl FeedRepository {
             .post(&self.base, FHIR_JSON, body.expose_secret())
             .await
             .map_err(FeedError::Send)?;
-        outcome(answer.status)?;
+        outcome(answer.status, answer.retry_after)?;
         let entries = batch_response(&answer.body).ok_or(FeedError::Unavailable {
             status: answer.status,
+            retry_after: None,
         })?;
         if entries.len() != records.len() {
             return Err(FeedError::Unavailable {
                 status: answer.status,
+                retry_after: None,
             });
         }
-        Ok(entries.into_iter().map(outcome).collect())
+        // NOTE: FHIR R4 Bundle.entry.response carries no header fields, so no entry asks a wait.
+        Ok(entries
+            .into_iter()
+            .map(|status| outcome(status, None))
+            .collect())
     }
 }
 
@@ -442,8 +481,9 @@ fn batch_response(body: &[u8]) -> Option<Vec<StatusCode>> {
         .collect()
 }
 
-/// What the repository's answer `status` means for the record.
-fn outcome(status: StatusCode) -> Result<(), FeedError> {
+/// What the repository's answer `status`, with the wait `retry_after` its
+/// `Retry-After` field names, means for the record.
+fn outcome(status: StatusCode, retry_after: Option<Duration>) -> Result<(), FeedError> {
     if status.is_success() {
         return Ok(());
     }
@@ -456,7 +496,15 @@ fn outcome(status: StatusCode) -> Result<(), FeedError> {
     {
         return Err(FeedError::Rejected { status });
     }
-    Err(FeedError::Unavailable { status })
+    // NOTE: RFC 9110 §10.2.3 gives Retry-After its meaning on a 503 and RFC 6585 §4 on a 429;
+    // on any other status the forwarder's own backoff applies.
+    let retry_after = retry_after.filter(|_| {
+        status == StatusCode::SERVICE_UNAVAILABLE || status == StatusCode::TOO_MANY_REQUESTS
+    });
+    Err(FeedError::Unavailable {
+        status,
+        retry_after,
+    })
 }
 
 impl fmt::Debug for FeedRepository {
