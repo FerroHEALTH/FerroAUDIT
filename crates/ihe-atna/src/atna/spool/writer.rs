@@ -801,8 +801,10 @@ mod tests {
             "the messages wait in the active segment"
         );
         assert_eq!(2, drained(&spool).await.len());
+        // NOTE: the writer retires a segment by removing it and then its sidecar (#343), so
+        // the wait lasts until both are gone.
         let until = Instant::now() + SLACK;
-        while files(&path, OPEN) > 0 && Instant::now() < until {
+        while files(&path, OPEN) + files(&path, SENT) > 0 && Instant::now() < until {
             tokio::time::sleep(Duration::from_millis(10)).await;
         }
         assert_eq!(
