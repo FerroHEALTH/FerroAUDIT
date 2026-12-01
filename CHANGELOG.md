@@ -17,6 +17,9 @@ and this project adheres to
   `label::DeclaredLabel`, the label a configuration declares, so a product
   that generates its configuration reference from its configuration types
   can read the `[access_log]` labels (FerroHEALTH/FerroFED#2057).
+- `ehds-logging`'s `label::DeclaredLabel` derives `Serialize`, writing the
+  `system` and `code` it is read from, so a product's configuration schema
+  can state the default of a table of labels (FerroHEALTH/FerroFED#2057).
 
 ### Changed
 
