@@ -76,7 +76,7 @@ impl Exchange {
         observer: &Observer,
     ) -> Result<crate::atna::spool::withdraw::Withdrawable, RecordError> {
         let mut resource = self.resource(observer);
-        let message = serde_json::to_vec(&resource).map_err(RecordError)?;
+        let message = bytes_of(&resource)?;
         let refused = Outcome::SeriousFailure.code();
         let size = message
             .len()
@@ -178,7 +178,7 @@ impl Exchange {
             r#type: coding(&self.kind.event_type),
             subtype: self.kind.subtypes.iter().map(coding).collect(),
             action: Some(escaped(self.kind.action)),
-            recorded: escaped(self.recorded.to_string()),
+            recorded: escaped_owned(self.recorded.to_string()),
             outcome: Some(escaped(self.outcome.code())),
             outcome_desc: self.outcome_description.as_deref().map(escaped),
             purpose_of_event,
@@ -243,6 +243,25 @@ fn escaped<P: From<String>>(value: impl AsRef<str>) -> P {
     P::from(crate::escape::untrusted(value.as_ref()).into_owned())
 }
 
+/// `value` as [`escaped`] writes it, keeping its own allocation when the
+/// escape leaves it as it is.
+fn escaped_owned<P: From<String>>(value: String) -> P {
+    P::from(crate::escape::untrusted_owned(value))
+}
+
+/// The capacity a record's bytes are written into, so a record of a
+/// typical size is written without growing its buffer.
+// NOTE: no specification governs this: our own design. One lookup's record is about 1.9 KiB
+// (FerroHEALTH/FerroPIX#752) and a user's read about 3 KiB; a larger one grows the buffer.
+const RECORD_CAPACITY: usize = 4096;
+
+/// `resource` as its FHIR JSON bytes.
+fn bytes_of(resource: &AuditEvent) -> Result<Vec<u8>, RecordError> {
+    let mut written = Vec::with_capacity(RECORD_CAPACITY);
+    serde_json::to_writer(&mut written, resource).map_err(RecordError)?;
+    Ok(written)
+}
+
 impl AuditEventResource {
     /// The resource as the FHIR JSON bytes of an [`AuditRecord`].
     ///
@@ -253,9 +272,7 @@ impl AuditEventResource {
     pub fn to_record(&self) -> Result<AuditRecord, RecordError> {
         // NOTE: no specification governs the member order: our own design. fhir-types writes
         // every object's keys sorted, the order 0.18.0 wrote through a value, in every build.
-        serde_json::to_vec(&self.0)
-            .map(|json| AuditRecord(SecretSlice::from(json)))
-            .map_err(RecordError)
+        bytes_of(&self.0).map(|json| AuditRecord(SecretSlice::from(json)))
     }
 
     /// The resource as the JSON value of an [`AuditEventValue`], the value
@@ -480,7 +497,7 @@ fn entity(entity: &Entity) -> AuditEventEntity {
         Entity::Query(request) => AuditEventEntity {
             r#type: Some(coding(&SYSTEM_OBJECT)),
             role: Some(coding(&QUERY_ROLE)),
-            query: Some(escaped(STANDARD.encode(request.expose_secret()))),
+            query: Some(escaped_owned(STANDARD.encode(request.expose_secret()))),
             ..AuditEventEntity::default()
         },
         Entity::Patient {
@@ -529,7 +546,9 @@ fn entity(entity: &Entity) -> AuditEventEntity {
             r#type: Some(coding(kind)),
             role: role.as_ref().map(coding),
             name: name.map(escaped),
-            query: query.as_deref().map(|text| escaped(STANDARD.encode(text))),
+            query: query
+                .as_deref()
+                .map(|text| escaped_owned(STANDARD.encode(text))),
             ..AuditEventEntity::default()
         },
         Entity::Described(described) => described_entity(described),

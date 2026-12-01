@@ -11,6 +11,19 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Changed
+
+- `ihe-atna` builds and writes a BALP record for less CPU: the escape
+  settles a printable ASCII value with a byte scan, a value the record
+  writes from its own allocation (the `recorded` instant, a base64 query)
+  keeps it, and the bytes are written into a buffer sized for a whole
+  record. One user's read built and written costs 4.3 µs and 104
+  allocations, down from 5.4 µs and 110, and built, written and pushed
+  into its reserved spool place 4.7 µs, down from 5.7 µs; the push alone
+  stays at 0.28 µs. Every record keeps its bytes, held by the pinned
+  rendering fixtures, and is still stored before its exchange is
+  answered (#341).
+
 ## [0.34.0] - 2026-11-30
 
 `ihe-atna` and `ehds-logging` build on jiff 1.0 and `fhir-search` 0.2, so
