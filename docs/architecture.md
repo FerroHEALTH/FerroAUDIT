@@ -408,7 +408,11 @@ a Joint Action deliverable, not adopted text.
   `create` or a `batch` Bundle in JSON or XML (Appendix Z.6), and answers a
   record `201` once the store kept it, `503` while the store cannot, which
   the sender retries, and `422` when the store refuses it. A batch answers
-  each entry in a `batch-response`.
+  each entry in a `batch-response`. A `503` carries the wait the store
+  names in `StoreError::Unavailable`, which the product's server writes as
+  `Retry-After` in whole seconds rounded up (RFC 9110 §10.2.3, §15.6.4); a
+  store that names no wait sends no field, and the ITI-81 `503` does the
+  same.
 - **ITI-81 (§3.81.4).** `arr::search::retrieve` reads the query with
   `retrieve::Query`, asks the store for the page, keeps the "Audit Log
   Used" record of §3.81.5.1 and only then returns the `searchset`, so no

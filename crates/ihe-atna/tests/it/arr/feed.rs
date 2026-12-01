@@ -115,6 +115,64 @@ async fn a_store_that_cannot_keep_the_record_is_answered_so() {
     assert_eq!(answer.status, StatusCode::UNPROCESSABLE_ENTITY);
 }
 
+/// RFC 9110 §10.2.3, §15.6.4: the `503` of a store that names its wait
+/// carries it as `Retry-After` delay-seconds, rounded up; a store that
+/// names none, and every other answer, carries no field.
+#[tokio::test]
+async fn a_503_carries_the_wait_the_store_names() {
+    let store = Memory::default();
+    store.unavailable.store(true, Ordering::SeqCst);
+    let answer = receive(&store, Format::Json, RECORD.as_bytes()).await;
+    assert_eq!(answer.status, StatusCode::SERVICE_UNAVAILABLE);
+    assert_eq!(None, answer.retry_after, "no wait named, none guessed");
+    assert_eq!(None, answer.retry_after_value());
+
+    for (wait, field) in [
+        (Duration::from_secs(30), "30"),
+        (Duration::from_millis(1_200), "2"),
+        (Duration::from_millis(1), "1"),
+        (Duration::ZERO, "0"),
+    ] {
+        *store.retry_after.lock().expect("the wait") = Some(wait);
+        let answer = receive(&store, Format::Json, RECORD.as_bytes()).await;
+        assert_eq!(answer.status, StatusCode::SERVICE_UNAVAILABLE);
+        assert_eq!(Some(wait), answer.retry_after);
+        assert_eq!(
+            Some(field),
+            answer
+                .retry_after_value()
+                .as_ref()
+                .and_then(|value| value.to_str().ok()),
+            "{wait:?}"
+        );
+    }
+
+    store.unavailable.store(false, Ordering::SeqCst);
+    let kept = receive(&store, Format::Json, RECORD.as_bytes()).await;
+    assert_eq!(kept.status, StatusCode::CREATED);
+    assert_eq!(None, kept.retry_after_value(), "a 201 asks no wait");
+    store.refusing.store(true, Ordering::SeqCst);
+    let refused = receive(&store, Format::Json, RECORD.as_bytes()).await;
+    assert_eq!(refused.status, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(None, refused.retry_after_value(), "a 422 asks no wait");
+}
+
+/// FHIR R4 `Bundle.entry.response` carries no header fields, so a batch is
+/// answered `200` with no `Retry-After` even when an entry met an
+/// unavailable store.
+#[tokio::test]
+async fn a_batch_answer_carries_no_wait() {
+    let store = Memory::default();
+    store.unavailable.store(true, Ordering::SeqCst);
+    *store.retry_after.lock().expect("the wait") = Some(Duration::from_secs(30));
+    let bundle = format!(
+        r#"{{"resourceType":"Bundle","type":"batch","entry":[{{"resource":{RECORD},"request":{{"method":"POST","url":"AuditEvent"}}}}]}}"#
+    );
+    let answer = receive(&store, Format::Json, bundle.as_bytes()).await;
+    assert_eq!(answer.status, StatusCode::OK);
+    assert_eq!(None, answer.retry_after);
+}
+
 /// ITI TF-2 §3.20.4.4.2, §3.20.4.5.2: a `batch` is answered with a
 /// `batch-response` holding one status per entry; an entry that is no POST
 /// of an `AuditEvent` is refused alone.

@@ -38,6 +38,7 @@ pub mod search;
 pub mod syslog;
 
 use std::fmt;
+use std::time::Duration;
 
 use fhir_types::r4::audit_event::AuditEvent;
 
@@ -95,7 +96,16 @@ pub enum StoreError {
     Refused(#[source] Box<dyn std::error::Error + Send + Sync>),
     /// The store cannot be reached or written now.
     #[error("the audit store is unavailable")]
-    Unavailable(#[source] Box<dyn std::error::Error + Send + Sync>),
+    Unavailable {
+        /// Why.
+        #[source]
+        source: Box<dyn std::error::Error + Send + Sync>,
+        /// How long the store expects to stay unavailable, when it knows:
+        /// the repository's `503` answer carries it as `Retry-After` (RFC
+        /// 9110 §10.2.3). `None` sends no field, since a guessed wait would
+        /// mislead the sender.
+        retry_after: Option<Duration>,
+    },
 }
 
 /// Who asks the repository for records: the Audit Consumer, which the

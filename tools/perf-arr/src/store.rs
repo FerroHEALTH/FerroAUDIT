@@ -88,7 +88,10 @@ impl AuditStore for Store {
         let mut ring = self
             .ring
             .lock()
-            .map_err(|_poisoned| StoreError::Unavailable(Box::new(Poisoned)))?;
+            .map_err(|_poisoned| StoreError::Unavailable {
+                source: Box::new(Poisoned),
+                retry_after: None,
+            })?;
         if ring.len() == RING {
             ring.pop_front();
         }

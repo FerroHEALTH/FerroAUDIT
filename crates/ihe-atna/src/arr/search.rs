@@ -371,23 +371,36 @@ pub async fn retrieve(store: &dyn AuditStore, retrieval: Retrieval<'_>) -> Answe
                 "the requester may not read these audit records",
             );
         }
-        Err(StoreError::Unavailable(error)) => {
-            tracing::warn!(target: crate::atna::targets::REPOSITORY, error = %crate::atna::chain(error.as_ref()), "the audit store could not be searched");
-            return refused(
-                StatusCode::SERVICE_UNAVAILABLE,
-                bundle::IssueType::Transient,
-                "the audit records cannot be searched now",
-            );
+        Err(StoreError::Unavailable {
+            source,
+            retry_after,
+        }) => {
+            tracing::warn!(target: crate::atna::targets::REPOSITORY, error = %crate::atna::chain(source.as_ref()), "the audit store could not be searched");
+            return Answer {
+                retry_after,
+                ..refused(
+                    StatusCode::SERVICE_UNAVAILABLE,
+                    bundle::IssueType::Transient,
+                    "the audit records cannot be searched now",
+                )
+            };
         }
     };
     let used = audit_log_used(&found, &retrieval, Timestamp::now());
     if let Err(error) = store.keep(used).await {
         tracing::error!(target: crate::atna::targets::REPOSITORY, error = %crate::atna::chain(&error), "the Audit Log Used record could not be kept; the retrieval is refused");
-        return refused(
-            StatusCode::SERVICE_UNAVAILABLE,
-            bundle::IssueType::Transient,
-            "the retrieval cannot be recorded now",
-        );
+        let retry_after = match error {
+            StoreError::Unavailable { retry_after, .. } => retry_after,
+            StoreError::Refused(_) => None,
+        };
+        return Answer {
+            retry_after,
+            ..refused(
+                StatusCode::SERVICE_UNAVAILABLE,
+                bundle::IssueType::Transient,
+                "the retrieval cannot be recorded now",
+            )
+        };
     }
     let self_url = format!("{}?{}", retrieval.endpoint, retrieval.query);
     let offset = query.offset().unwrap_or(0);
@@ -409,6 +422,7 @@ pub async fn retrieve(store: &dyn AuditStore, retrieval: Retrieval<'_>) -> Answe
             next.as_deref(),
             found.matches,
         )))),
+        retry_after: None,
     }
 }
 
@@ -420,6 +434,7 @@ fn refused(status: StatusCode, code: bundle::IssueType, diagnostics: &str) -> An
             code,
             diagnostics,
         )))),
+        retry_after: None,
     }
 }
 

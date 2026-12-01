@@ -11,6 +11,25 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [0.38.0] - 2026-12-02
+
+The Audit Record Repository's `503` tells its senders how long to wait,
+which changes `StoreError::Unavailable` to a struct variant, so products
+pin `=0.38.0` and write `StoreError::Unavailable { source, retry_after }`
+in their `AuditStore`, with `retry_after: None` where the store does not
+know.
+
+### Changed
+
+- The Audit Record Repository's `503`, on a FHIR Feed `create` and on an
+  ITI-81 retrieval, carries the wait the store names as `Retry-After`
+  (RFC 9110 §10.2.3, §15.6.4): `StoreError::Unavailable` becomes
+  `{ source, retry_after: Option<Duration> }`, `arr::feed::Answer` gains
+  `retry_after`, and `Answer::retry_after_value` gives the field value in
+  whole seconds rounded up for the product's server to write. A store that
+  names no wait sends no field, and a `batch-response`, whose entries carry
+  no header fields, carries none (#362).
+
 ## [0.37.0] - 2026-12-01
 
 This release follows 0.35.0: 0.36.0 was skipped because the move to
@@ -1729,7 +1748,8 @@ FerroFED with its tests, and the repository setup. A product that used
   specification guard, CodeQL, Scorecard, Dependabot, and the release lane
   with crates.io Trusted Publishing.
 
-[Unreleased]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.37.0...HEAD
+[Unreleased]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.38.0...HEAD
+[0.38.0]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.37.0...v0.38.0
 [0.37.0]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.35.0...v0.37.0
 [0.35.0]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.34.0...v0.35.0
 [0.34.0]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.33.0...v0.34.0
