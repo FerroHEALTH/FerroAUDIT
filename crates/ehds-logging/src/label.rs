@@ -109,6 +109,7 @@ impl Label {
 
 /// One label as a configuration writes it: a code and its system.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub struct DeclaredLabel {
     /// The code system, an absolute URI.

@@ -30,7 +30,8 @@ balp = ["dep:ihe-atna", "dep:url"]
 # syslog message carries, from the same exchange as its BALP record by the
 # RESTful ATNA mapping, so it takes the balp feature with it.
 atna = ["balp", "ihe-atna/atna"]
-# `schemars::JsonSchema` on `map::Declared` and `regulatory::Regulatory`, for
+# `schemars::JsonSchema` on `map::Declared`, `regulatory::Regulatory` and
+# `label::DeclaredLabel`, for
 # a product that generates its configuration reference from the types its
 # configuration holds.
 schema = ["dep:schemars"]

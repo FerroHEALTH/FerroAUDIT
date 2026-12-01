@@ -11,6 +11,13 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Added
+
+- `ehds-logging`'s `schema` feature also derives `schemars::JsonSchema` on
+  `label::DeclaredLabel`, the label a configuration declares, so a product
+  that generates its configuration reference from its configuration types
+  can read the `[access_log]` labels (FerroHEALTH/FerroFED#2057).
+
 ### Changed
 
 - `ihe-atna` builds and writes a BALP record for less CPU: the escape
