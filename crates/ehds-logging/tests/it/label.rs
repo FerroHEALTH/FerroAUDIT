@@ -250,3 +250,12 @@ fn the_endpoints_a_policy_names_are_listed() {
     let policy = policy(&[], &[("node-b", vec![declared("b")])]).expect("the policy");
     assert_eq!(policy.origins().collect::<Vec<_>>(), ["node-b"]);
 }
+
+#[test]
+fn a_declared_label_writes_as_it_is_read() {
+    use ehds_logging::label::DeclaredLabel;
+
+    let written = serde_json::json!({"system": "urn:oid:2.999.1", "code": "Qz7-label"});
+    let label: DeclaredLabel = serde_json::from_value(written.clone()).expect("serde reads it");
+    assert_eq!(serde_json::to_value(&label).expect("it writes"), written);
+}

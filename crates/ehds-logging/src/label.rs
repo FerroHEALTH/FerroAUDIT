@@ -33,7 +33,7 @@
 
 use std::collections::BTreeMap;
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use crate::category::{Category, is_absolute_uri, is_fhir_code};
 use crate::classify::Classification;
@@ -108,7 +108,7 @@ impl Label {
 }
 
 /// One label as a configuration writes it: a code and its system.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 #[serde(deny_unknown_fields)]
 pub struct DeclaredLabel {
