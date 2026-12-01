@@ -68,3 +68,12 @@ path = "/syslog"
 status = 202
 body = "Qz7-p-{{patient}}"
 headers = { content-type = "text/plain" }
+
+# The reopen of a spool a previous process left with 65536 messages, as a
+# sender's restart after its repository was away: each sealed segment is
+# read through its index (#264), so the open time is the gate's guard on it.
+[[requests]]
+group = "spool-open"
+method = "POST"
+path = "/spool/open"
+status = 204

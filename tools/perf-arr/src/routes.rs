@@ -25,12 +25,15 @@ use ihe_atna::atna::syslog::Sender;
 use secrecy::SecretString;
 
 use crate::store::Store;
+use crate::stored::Stored;
 
 /// What every route shares.
 #[derive(Debug)]
 pub(crate) struct State {
     /// The repository's store.
     pub(crate) store: Arc<Store>,
+    /// The spool a previous process left full.
+    pub(crate) stored: Stored,
     /// The ITI-20 sender's forwarder.
     pub(crate) sending: Arc<Forwarder>,
     /// The ITI-20 sender's syslog header.
@@ -43,12 +46,14 @@ type Shared = extract::State<Arc<State>>;
 
 /// The routes: the FHIR Feed `batch` (`POST /fhir`) and `create` (`POST
 /// /fhir/AuditEvent`), ITI-81 (`GET /fhir/AuditEvent`), the ITI-20 send
-/// (`POST /syslog`) and the readiness probe (`GET /health`).
+/// (`POST /syslog`), the reopen of a full spool (`POST /spool/open`) and
+/// the readiness probe (`GET /health`).
 pub(crate) fn router(state: Arc<State>) -> Router {
     Router::new()
         .route("/fhir", post(feed))
         .route("/fhir/AuditEvent", post(feed).get(search))
         .route("/syslog", post(syslog))
+        .route("/spool/open", post(spool_open))
         .route("/health", get(|| async { StatusCode::OK }))
         .with_state(state)
 }
@@ -131,6 +136,17 @@ async fn syslog(extract::State(state): Shared, body: Bytes) -> Response {
     match state.sending.submit(frame).await {
         Ok(()) => status(StatusCode::ACCEPTED),
         Err(_full_or_unwritable) => status(StatusCode::SERVICE_UNAVAILABLE),
+    }
+}
+
+/// The reopen of the spool a previous process left full, answered `204`
+/// once it opened with every message and closed again, on a blocking
+/// thread as a product's start does.
+async fn spool_open(extract::State(state): Shared) -> Response {
+    let opened = tokio::task::spawn_blocking(move || state.stored.open()).await;
+    match opened {
+        Ok(Ok(())) => status(StatusCode::NO_CONTENT),
+        Ok(Err(_)) | Err(_) => status(StatusCode::INTERNAL_SERVER_ERROR),
     }
 }
 

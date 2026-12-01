@@ -13,16 +13,20 @@
 #       newest v* tag before HEAD, the last release, else HEAD's first
 #       parent. The base is built from `git archive` of that commit under
 #       target/, with its own toolchain pin, into the same target directory.
-#       A base that predates the harness gets the head's copy of it, built
-#       over the base's crates and workspace dependency lines.
+#       The base runs the head's copy of the harness, built over the base's
+#       crates and workspace dependency lines, so both arms answer the same
+#       plan and only the library differs. When the head's harness does not
+#       build over the base's crates (the head broke an API it uses), the
+#       base runs its own harness, which then must answer every request of
+#       the plan.
 #   scripts/perf/gate.sh run
 #       Starts both harnesses, the head on 127.0.0.1:8080 and the base on
 #       127.0.0.1:8081, each with its spools in a directory of its own, and
 #       runs `ferrohealth-perf ab` with perf/plan.toml. Exit 0 when the gate
 #       holds, 1 when it fails, 2 when the run cannot be judged or set up.
 #   scripts/perf/gate.sh --self-test
-#       Proves the base resolution and the bootstrap of a base without the
-#       harness offline.
+#       Proves the base resolution and the bootstrap of a base, with and
+#       without a harness of its own, offline.
 #
 # Needs curl, git and ferrohealth-perf on PATH, on Linux, where the tool
 # reads the harnesses' CPU and memory from /proc. No specification governs
@@ -56,13 +60,16 @@ base_rev() {
   fi
 }
 
-# bootstrap HEAD_ROOT TREE: copies the head's harness into the base TREE,
-# makes it a workspace member there, and adds each workspace dependency
-# the harness names that the base's root manifest lacks, as the head's
-# root manifest writes it.
+# bootstrap HEAD_ROOT TREE: puts the head's harness in the base TREE in
+# place of any harness of its own, makes it a workspace member there, and
+# adds each workspace dependency the harness names that the base's root
+# manifest lacks, as the head's root manifest writes it.
 bootstrap() {
   local head="$1" tree="$2" dep line
   mkdir -p "$tree/tools"
+  if [[ -d "$tree/$HARNESS" ]]; then
+    rm -r -- "${tree:?}/$HARNESS"
+  fi
   cp -R "$head/$HARNESS" "$tree/$HARNESS"
   if ! grep -q '"tools/\*"' "$tree/Cargo.toml"; then
     sed -i.orig 's|^members = \["crates/\*"\]|members = ["crates/*", "tools/*"]|' "$tree/Cargo.toml"
@@ -88,12 +95,25 @@ build() {
   mkdir -p "$BASE_TREE/src"
   git archive "$rev" | tar -x -C "$BASE_TREE/src"
   printf '%s\n' "$rev" > "$BASE_TREE/rev"
-  if [[ ! -d "$BASE_TREE/src/$HARNESS" ]]; then
-    echo "perf-gate: the base predates the harness; it takes the head's"
-    bootstrap "$root" "$BASE_TREE/src"
-    locked=""
+  local own=""
+  if [[ -d "$BASE_TREE/src/$HARNESS" ]]; then
+    own="$BASE_TREE/own"
+    mkdir -p "$own"
+    cp -R "$BASE_TREE/src/$HARNESS" "$own/harness"
+    cp "$BASE_TREE/src/Cargo.toml" "$BASE_TREE/src/Cargo.lock" "$own/"
   fi
-  (cd "$BASE_TREE/src" && cargo build --release ${locked:+"$locked"} -p perf-arr --target-dir "$root/target")
+  bootstrap "$root" "$BASE_TREE/src"
+  if (cd "$BASE_TREE/src" && cargo build --release -p perf-arr --target-dir "$root/target"); then
+    echo "perf-gate: the base runs the head's harness over its own crates"
+  elif [[ -n "$own" ]]; then
+    echo "perf-gate: the head's harness does not build over the base's crates; the base runs its own"
+    rm -r -- "${BASE_TREE:?}/src/$HARNESS"
+    cp -R "$own/harness" "$BASE_TREE/src/$HARNESS"
+    cp "$own/Cargo.toml" "$own/Cargo.lock" "$BASE_TREE/src/"
+    (cd "$BASE_TREE/src" && cargo build --release ${locked:+"$locked"} -p perf-arr --target-dir "$root/target")
+  else
+    die "the head's harness does not build over the base's crates, and the base has no harness of its own"
+  fi
   cp target/release/perf-arr "$BASE_TREE/perf-arr"
   cargo build --release --locked -p perf-arr
 }
@@ -194,8 +214,11 @@ self_test() {
   check "the base's workspace takes the harness" 1 "$(grep -c '^members = \["crates/\*", "tools/\*"\]$' "$tree/Cargo.toml")"
   check "a dependency the base lacks comes from the head" 1 "$(grep -c '^axum = { version = "0.8.9" }$' "$tree/Cargo.toml")"
   check "a dependency the base has keeps the base's line" 'tokio = "0.9.0"' "$(grep '^tokio = ' "$tree/Cargo.toml")"
+  printf 'the base harness\n' > "$tree/$HARNESS/own.rs"
   bootstrap "$head" "$tree"
   check "a second bootstrap changes nothing" 1 "$(grep -c '^axum = ' "$tree/Cargo.toml")"
+  check "the head's harness takes the place of the base's" 0 "$([[ -e "$tree/$HARNESS/own.rs" ]] && echo 1 || echo 0)"
+  check "no copy of the harness nests in the base's" 0 "$([[ -e "$tree/$HARNESS/perf-arr" ]] && echo 1 || echo 0)"
   check "the plan and the harness are where the gate reads them" 1 "$([[ -f "$root/$PLAN" && -f "$root/$HARNESS/Cargo.toml" ]] && echo 1 || echo 0)"
   local repo="$work/repo" saved_root="$root"
   git init --quiet "$repo"

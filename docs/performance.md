@@ -21,7 +21,10 @@ a product mounts it. It runs as one process:
   audit message;
 - an ITI-20 sender. A `POST /syslog` writes a DICOM audit message and hands
   it to the sender, whose spool and forwarder deliver it over RFC 5425 TLS
-  to the receiver.
+  to the receiver;
+- a spool a previous process left with 65,536 messages in sixteen sealed
+  segments. A `POST /spool/open` opens it again, as a sender's restart
+  does, and closes it, one open at a time.
 
 The store holds a fixed corpus of 10,000 synthetic records spread over 1,000
 patients, which ITI-81 searches. It also keeps the records it receives in a
@@ -29,7 +32,7 @@ bounded ring, so memory stays flat however long the load runs. Both spools
 are on disk under a tmpfs directory (`/dev/shm`), so the runner's disk adds
 no noise to the comparison.
 
-`perf/plan.toml` sends 40 requests per second, open loop, in four groups,
+`perf/plan.toml` sends 40 requests per second, open loop, in five groups,
 each naming a random patient of the corpus:
 
 | Group | Request | What it loads |
@@ -39,6 +42,13 @@ each naming a random patient of the corpus:
 | `iti-81` | `GET /fhir/AuditEvent?patient.identifier=…&date=ge2026-01-01&_count=10` | the query reader, the matcher over 10,000 records, the searchset and the "Audit Log Used" record |
 | `iti-20-syslog` | `POST /syslog` | the DICOM writer, the RFC 5424 frame, the sender's spool and forwarder, the TLS hop, the receiver's frame reader, its spool and forwarder, and the DICOM-to-`AuditEvent` mapping |
 
+| `spool-open` | `POST /spool/open` | `Spool::open` over 65,536 stored messages: each sealed segment read through its index (#264), and the depth rebuilt from the indexes |
+
+The `spool-open` group is where the open time of a full spool is guarded.
+The spool's unit test proves that the open reads no segment byte, and the
+gate fails when the open gets slower than the base's beyond the tolerance
+(#361).
+
 An `iti-20-syslog` request is answered once the sender's spool stored the
 message, which is what an audited request waits for. The delivery behind it
 counts in the CPU and memory of the run.
@@ -47,11 +57,12 @@ counts in the CPU and memory of the run.
 
 `scripts/perf/gate.sh` runs `ferrohealth-perf` (pinned in
 `docs/VERSIONS.md`) in its A/B mode. It builds the harness twice in release
-mode: once over the head's `ihe-atna`, and once over the base's. On a pull
+mode: once over the head's `ihe-atna`, and once over the base's. Both arms
+run the head's harness, so they answer the same plan and only the library
+differs. A base whose crates the head's harness does not build over (the
+head broke an API the harness uses) runs its own harness. On a pull
 request the base is the pull request's base. In the release lane the base is
-the newest `v*` tag before the tagged commit, the last published release. A
-base that predates the harness gets the head's copy, built over the base's
-crates.
+the newest `v*` tag before the tagged commit, the last published release.
 
 The tool holds the head's idle CPU under 2 % of one core. It then runs four
 pairs of 60-second load phases, the base and the head at once on the same

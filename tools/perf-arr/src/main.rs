@@ -8,7 +8,8 @@
 //! listener whose spool delivers into the store. A `POST /syslog` writes a
 //! DICOM audit message and hands it to an ITI-20 sender, whose spool and
 //! forwarder deliver it over RFC 5425 TLS to that listener, so the gate
-//! loads the sender and the receiver through HTTP. Both spools are on disk
+//! loads the sender and the receiver through HTTP. A `POST /spool/open`
+//! opens a spool of 65,536 stored messages again, as a restart does. Both spools are on disk
 //! under the work directory. The store keeps a fixed corpus that ITI-81
 //! searches and a bounded ring of what it receives.
 //!
@@ -17,6 +18,7 @@
 
 mod routes;
 mod store;
+mod stored;
 mod tls;
 
 use std::error::Error;
@@ -39,10 +41,11 @@ use url::Url;
 
 use crate::routes::State;
 use crate::store::Store;
+use crate::stored::Stored;
 
 /// Each spool's bounds: room for every message a gate run sends, so a
 /// slow delivery shows as latency and memory, never as a refusal.
-const BOUNDS: Bounds = Bounds {
+pub(crate) const BOUNDS: Bounds = Bounds {
     max_messages: 1_000_000,
     max_bytes: 1 << 30,
     write_timeout: Duration::from_secs(5),
@@ -127,8 +130,10 @@ async fn run(listen: SocketAddr, work: PathBuf) -> Result<(), Box<dyn Error>> {
     );
     tokio::spawn(Arc::clone(&sending).run());
 
+    let stored = Stored::filled(&work.join("stored")).await?;
     let state = Arc::new(State {
         store,
+        stored,
         sending,
         sender: Sender::new("perf.example.org", "perf-arr", "1")?,
         endpoint: format!("http://{listen}/fhir/AuditEvent"),
