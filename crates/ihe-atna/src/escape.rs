@@ -28,9 +28,33 @@ use std::borrow::Cow;
 /// Borrows `value` when it holds none of them.
 #[must_use]
 pub fn untrusted(value: &str) -> Cow<'_, str> {
-    if !value.chars().any(escaped) {
-        return Cow::Borrowed(value);
+    if needs_escape(value) {
+        Cow::Owned(rewrite(value))
+    } else {
+        Cow::Borrowed(value)
     }
+}
+
+/// `value` as [`untrusted`] writes it, kept as it is when it holds none of
+/// the characters the module lists.
+#[cfg(feature = "balp")]
+pub(crate) fn untrusted_owned(value: String) -> String {
+    if needs_escape(&value) {
+        rewrite(&value)
+    } else {
+        value
+    }
+}
+
+/// Whether `value` holds a character the module lists.
+// NOTE: no specification governs this: our own design. Printable ASCII holds none of them, so a
+// byte scan settles most values and only one with another byte is read as characters.
+fn needs_escape(value: &str) -> bool {
+    value.bytes().any(|byte| !(0x20..0x7f).contains(&byte)) && value.chars().any(escaped)
+}
+
+/// `value` with every character the module lists written as its code point.
+fn rewrite(value: &str) -> String {
     let mut written = String::with_capacity(value.len().saturating_add(16));
     for character in value.chars() {
         if escaped(character) {
@@ -39,7 +63,7 @@ pub fn untrusted(value: &str) -> Cow<'_, str> {
             written.push(character);
         }
     }
-    Cow::Owned(written)
+    written
 }
 
 /// Whether `character` is one the module lists.
@@ -62,7 +86,7 @@ fn escaped(character: char) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::untrusted;
+    use super::{escaped, needs_escape, untrusted};
 
     #[test]
     fn a_value_with_nothing_to_escape_is_borrowed() {
@@ -72,5 +96,21 @@ mod tests {
     #[test]
     fn an_escaped_character_is_its_lower_case_code_point() {
         assert_eq!(untrusted("a\u{202E}b\u{7}"), r"a\u{202e}b\u{7}");
+    }
+
+    #[test]
+    fn the_byte_scan_agrees_with_the_character_test_for_every_character() {
+        for character in (0..=u32::from(char::MAX)).filter_map(char::from_u32) {
+            let alone = character.to_string();
+            let among = format!("Qz7 {character} plain");
+            assert_eq!(needs_escape(&alone), escaped(character), "{character:?}");
+            assert_eq!(needs_escape(&among), escaped(character), "{character:?}");
+        }
+    }
+
+    #[test]
+    fn an_ascii_control_and_del_are_escaped_and_other_text_is_kept() {
+        assert_eq!(untrusted("a\tb\u{7f}"), r"a\u{9}b\u{7f}");
+        assert!(matches!(untrusted("Zoë ~"), std::borrow::Cow::Borrowed(_)));
     }
 }

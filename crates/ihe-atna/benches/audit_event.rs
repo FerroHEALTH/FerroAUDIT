@@ -5,13 +5,15 @@
 //! Bundle does, pays for one record: the JSON value read back into the
 //! FHIR R4 `AuditEvent`, or the typed resource `ihe-atna` hands over; and
 //! what a repository that stores the written record pays for its bytes or
-//! its JSON value.
+//! its JSON value; and what an audited exchange pays on its request path to
+//! write its record and push it into its reserved spool place.
 //! Run with `cargo bench -p ihe-atna --features balp --bench audit_event`.
 
 use std::hint::black_box;
 
-use criterion::{Criterion, criterion_group, criterion_main};
+use criterion::{BatchSize, Criterion, criterion_group, criterion_main};
 use fhir_types::r4::audit_event::AuditEvent;
+use ihe_atna::atna::spool::{Bounds, Spool};
 use ihe_atna::balp::{
     AuditEventValue, DESTINATION_ROLE, Described, Detail, Direction, Entity, EventKind, Exchange,
     NetworkAddress, OTHER, Observer, Outcome, Peer, READ, REST, SOURCE_APPLICATION_SERVER,
@@ -143,5 +145,63 @@ fn written_record(c: &mut Criterion) {
     group.finish();
 }
 
-criterion_group!(benches, typed_record, written_record);
+/// A spool in memory with room for one record, so the push measures the
+/// request side: the place, the queue, the write bound's timer and the
+/// answer, without the disk writer's sync, which runs on its own thread.
+fn spool() -> Spool {
+    Spool::in_memory(Bounds {
+        max_messages: 1,
+        max_bytes: 1 << 20,
+        write_timeout: std::time::Duration::from_secs(5),
+    })
+}
+
+fn pushed_record(c: &mut Criterion) {
+    let (Some(exchange), observer) = (exchange(), observer()) else {
+        return;
+    };
+    let Ok(runtime) = tokio::runtime::Builder::new_current_thread()
+        .enable_time()
+        .build()
+    else {
+        return;
+    };
+    let mut group = c.benchmark_group("pushed AuditEvent of one record");
+    // NOTE: the request path of an audited lookup that reserved its place (FerroHEALTH/FerroPIX#752).
+    group.bench_function("written and pushed", |b| {
+        b.iter_batched(
+            spool,
+            |spool| {
+                let pushed = runtime.block_on(async {
+                    let place = spool.reserve(4096).ok()?;
+                    let record = black_box(&exchange)
+                        .audit_event(black_box(&observer))
+                        .ok()?;
+                    place.push(record.into_bytes()).await.ok()
+                });
+                (black_box(pushed), spool)
+            },
+            BatchSize::SmallInput,
+        );
+    });
+    group.bench_function("pushed", |b| {
+        b.iter_batched(
+            || {
+                let record = exchange.audit_event(&observer).ok();
+                (spool(), record)
+            },
+            |(spool, record)| {
+                let pushed = runtime.block_on(async {
+                    let place = spool.reserve(4096).ok()?;
+                    place.push(record?.into_bytes()).await.ok()
+                });
+                (black_box(pushed), spool)
+            },
+            BatchSize::SmallInput,
+        );
+    });
+    group.finish();
+}
+
+criterion_group!(benches, typed_record, written_record, pushed_record);
 criterion_main!(benches);
