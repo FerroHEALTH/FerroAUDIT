@@ -239,7 +239,11 @@ fn d8_2_log_user_id_names_each_user_by_issuer_subject_and_assurance() {
     };
     assert_eq!(
         level["valueCodeableConcept"]["coding"][0]["code"],
-        "substantial"
+        "http://eidas.europa.eu/LoA/substantial"
+    );
+    assert_eq!(
+        level["valueCodeableConcept"]["coding"][0]["system"],
+        "urn:ietf:rfc:3986"
     );
 
     let mut other = read();

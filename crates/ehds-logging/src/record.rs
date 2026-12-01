@@ -149,14 +149,16 @@ pub enum AssuranceLevel {
 }
 
 impl AssuranceLevel {
-    /// The code a record writes the level as: `low`, `substantial` or
-    /// `high`.
+    /// The URI that identifies the level: `http://eidas.europa.eu/LoA/low`,
+    /// `/substantial` or `/high`, as the IANA Level of Assurance Profiles
+    /// registry (RFC 6711) lists them for the levels Commission Implementing
+    /// Regulation (EU) 2015/1502 specifies.
     #[must_use]
-    pub const fn code(self) -> &'static str {
+    pub const fn uri(self) -> &'static str {
         match self {
-            Self::Low => "low",
-            Self::Substantial => "substantial",
-            Self::High => "high",
+            Self::Low => "http://eidas.europa.eu/LoA/low",
+            Self::Substantial => "http://eidas.europa.eu/LoA/substantial",
+            Self::High => "http://eidas.europa.eu/LoA/high",
         }
     }
 }

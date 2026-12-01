@@ -594,8 +594,13 @@ fn the_persons_agent_carries_the_professional_the_level_and_who_acts() {
         panic!("one assurance level, got {levels:?}");
     };
     assert_eq!(
-        level["valueCodeableConcept"]["coding"][0]["code"], "substantial",
-        "Regulation (EU) No 910/2014 Art 8(2)(b)"
+        level["valueCodeableConcept"]["coding"][0]["code"],
+        "http://eidas.europa.eu/LoA/substantial",
+        "Regulation (EU) No 910/2014 Art 8(2)(b), the IANA Level of Assurance Profiles registry"
+    );
+    assert_eq!(
+        level["valueCodeableConcept"]["coding"][0]["system"],
+        "urn:ietf:rfc:3986"
     );
     assert_eq!(person["role"][0]["coding"][0]["code"], "person");
 }
@@ -611,6 +616,38 @@ fn a_client_acting_for_the_professional_is_written_as_a_client() {
         person["who"]["display"], NAME,
         "the professional it acts for"
     );
+}
+
+/// Each eIDAS level of Regulation (EU) No 910/2014 Art 8(2) is coded by its
+/// URI in the IANA Level of Assurance Profiles registry (RFC 6711), in the
+/// URI system the HL7 OID registry names for FHIR (`urn:ietf:rfc:3986`).
+#[test]
+fn every_level_is_coded_by_its_eidas_uri() {
+    for (level, uri) in [
+        (AssuranceLevel::Low, "http://eidas.europa.eu/LoA/low"),
+        (
+            AssuranceLevel::Substantial,
+            "http://eidas.europa.eu/LoA/substantial",
+        ),
+        (AssuranceLevel::High, "http://eidas.europa.eu/LoA/high"),
+    ] {
+        assert_eq!(level.uri(), uri);
+        let mut record = record(Action::Query, Outcome::Success);
+        record.accessor.assurance = Some(level);
+        let written = written(&record);
+        let levels = extensions(person(&written), "ihe-assuranceLevel");
+        let [extension] = levels.as_slice() else {
+            panic!("one assurance level, got {levels:?}");
+        };
+        let codings = extension["valueCodeableConcept"]["coding"]
+            .as_array()
+            .expect("codings");
+        let [coding] = codings.as_slice() else {
+            panic!("one coding, got {codings:?}");
+        };
+        assert_eq!(coding["system"], "urn:ietf:rfc:3986", "{level:?}");
+        assert_eq!(coding["code"], uri, "{level:?}");
+    }
 }
 
 #[test]
@@ -640,6 +677,7 @@ fn no_other_part_of_the_record_carries_the_professional_or_the_level() {
         NAME,
         IDENTIFIER,
         "substantial",
+        "eidas.europa.eu",
         "ihe-assuranceLevel",
         "ihe-otherId",
     ] {

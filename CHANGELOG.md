@@ -11,6 +11,28 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [0.36.0] - 2026-12-01
+
+`ehds-logging` codes the assurance level as its eIDAS URI, which changes
+the wire form of every record that carries one and renames
+`AssuranceLevel::code` to `AssuranceLevel::uri`, and `ihe-atna` derives a
+record's outcome from an HTTP status as FHIR R4 `audit-event-outcome`
+relates them, so products pin `=0.36.0` and call `.uri()` where they
+called `.code()` on an assurance level.
+
+### Changed
+
+- `ehds-logging` codes the accessor's assurance level in BALP's
+  `ihe-assuranceLevel` as the eIDAS level's URI in the URI system,
+  `{"system":"urn:ietf:rfc:3986","code":"http://eidas.europa.eu/LoA/substantial"}`,
+  where it wrote a bare `substantial` with no system. The URIs are those
+  the IANA Level of Assurance Profiles registry (RFC 6711) lists for the
+  levels of Regulation (EU) No 910/2014 Art 8(2); the extension's binding
+  to `SecurityTrustAssuranceObservationValue` is preferred and that value
+  set holds no eIDAS level, and the HL7 OID registry's `uri` naming system
+  is `urn:ietf:rfc:3986`. `AssuranceLevel::code` becomes
+  `AssuranceLevel::uri` (#351).
+
 ### Fixed
 
 - `ihe-atna` codes `AuditEvent.outcome` by FHIR R4 `audit-event-outcome`,
@@ -1688,7 +1710,8 @@ FerroFED with its tests, and the repository setup. A product that used
   specification guard, CodeQL, Scorecard, Dependabot, and the release lane
   with crates.io Trusted Publishing.
 
-[Unreleased]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.35.0...HEAD
+[Unreleased]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.36.0...HEAD
+[0.36.0]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.35.0...v0.36.0
 [0.35.0]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.34.0...v0.35.0
 [0.34.0]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.33.0...v0.34.0
 [0.33.0]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.32.0...v0.33.0
