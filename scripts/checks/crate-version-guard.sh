@@ -10,11 +10,17 @@
 # another compatibility line breaks the crates that require it, so a change
 # that moves one moves the version to a later minor at patch 0 (#204).
 #
-# Usage: scripts/checks/crate-version-guard.sh <base-ref> [head-ref]
+# Usage: scripts/checks/crate-version-guard.sh <base-ref> [head-ref] | --self-test
+# Exit 1 when the rule is broken, 2 on a usage error.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 # shellcheck disable=SC1091 # shellcheck is not run with -x; the library is checked on its own
 . scripts/checks/lib/public-deps.sh
+
+usage() {
+  echo "usage: crate-version-guard.sh <base-ref> [head-ref] | --self-test" >&2
+  exit 2
+}
 
 # NOTE: a reader that stops at its first match would end a `git show` pipe early, and
 # under pipefail the writer's SIGPIPE fails the guard; each file is read whole first.
@@ -39,6 +45,12 @@ if [[ "${1:-}" == "--self-test" ]]; then
   } > CHANGELOG.md
   git add -A
   git -c user.email=t@example.org -c user.name=t commit -q -m "release 0.9.0"
+  status=0
+  usage_text="$(bash scripts/checks/crate-version-guard.sh 2>&1)" || status=$?
+  if [[ "$status" -ne 2 || "$usage_text" != "usage: crate-version-guard.sh <base-ref> [head-ref] | --self-test" ]]; then
+    echo "crate-version-guard self-test: no argument gave exit $status and '$usage_text', want exit 2 and the usage line" >&2
+    exit 1
+  fi
   for run in 1 2 3 4 5; do
     bash scripts/checks/crate-version-guard.sh main~1 HEAD > /dev/null ||
       { echo "crate-version-guard self-test: run $run refused files larger than a pipe buffer" >&2; exit 1; }
@@ -84,7 +96,8 @@ if [[ "${1:-}" == "--self-test" ]]; then
   exit 0
 fi
 
-base="${1:?usage: crate-version-guard.sh <base-ref> [head-ref] | --self-test}"
+[[ $# -ge 1 && $# -le 2 && -n "$1" ]] || usage
+base="$1"
 head="${2:-HEAD}"
 
 # The `version` key of `[workspace.package]` in a Cargo.toml read on stdin.
