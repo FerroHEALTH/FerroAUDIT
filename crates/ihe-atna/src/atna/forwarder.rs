@@ -41,7 +41,7 @@ use super::chain;
 use super::feed::{FeedError, FeedRepository};
 #[cfg(feature = "atna")]
 use super::repository::{Connection, Repository};
-#[cfg(feature = "feed")]
+#[cfg(any(feature = "feed", feature = "arr"))]
 use super::retry::Wait;
 use super::retry::{Backoff, Retry};
 use super::spool::reserve::Reservation;
@@ -461,12 +461,12 @@ impl<O: Outbox> Forwarder<O> {
                         self.back_off(&mut backoff).await;
                     }
                 }
-                Err(error @ crate::arr::StoreError::Unavailable { .. }) => {
+                Err(error @ crate::arr::StoreError::Unavailable { retry_after, .. }) => {
                     tracing::warn!(target: crate::atna::targets::REPOSITORY,
                         error = %chain(&error),
                         "the audit store is unavailable; the received message stays spooled"
                     );
-                    self.back_off(&mut backoff).await;
+                    self.back_off_asked(&mut backoff, retry_after).await;
                 }
             }
         }
@@ -679,9 +679,10 @@ impl<O: Outbox> Forwarder<O> {
     }
 
     /// Records a failed attempt and waits the `asked` wait the repository's
-    /// `Retry-After` named, held to the policy's longest wait, or about as
-    /// long as `backoff` says when it named none. A stop ends the wait early.
-    #[cfg(feature = "feed")]
+    /// `Retry-After` or the audit store's `retry_after` named, held to the
+    /// policy's longest wait, or about as long as `backoff` says when it
+    /// named none. A stop ends the wait early.
+    #[cfg(any(feature = "feed", feature = "arr"))]
     async fn back_off_asked(&self, backoff: &mut Backoff, asked: Option<Duration>) {
         let wait = match backoff.failed_asking(asked) {
             Wait::Asked(wait) => wait,

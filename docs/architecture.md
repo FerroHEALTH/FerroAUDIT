@@ -210,7 +210,9 @@ repository cannot stall the trail past the operator's bound. The failure
 still counts toward the round. A field that is absent, unreadable or names
 no wait to come, and a `Retry-After` on any other status, leave the own
 backoff in place. The record stays at the head of the spool through the
-wait, so nothing is dropped or reordered.
+wait, so nothing is dropped or reordered. The repository's syslog-to-store forwarder
+(feature `arr`) waits the `retry_after` an unavailable store names in the
+same way (#367).
 
 The forwarder delivers from any `Outbox`: the spool is one, and a product
 that keeps its records in its own durable store, such as a database table,

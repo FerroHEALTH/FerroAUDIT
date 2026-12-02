@@ -16,9 +16,10 @@
 //! governs the schedule: our own design.
 //!
 //! A FHIR Feed repository that answers `503` or `429` with `Retry-After`
-//! names the wait itself (RFC 9110 §10.2.3, RFC 6585 §4): the forwarder
-//! waits that long, unjittered, and at most [`Retry::max_backoff`], and the
-//! failure still counts toward the round.
+//! names the wait itself (RFC 9110 §10.2.3, RFC 6585 §4), and so does an
+//! unavailable audit store with its `retry_after` (feature `arr`): the
+//! forwarder waits that long, unjittered, and at most
+//! [`Retry::max_backoff`], and the failure still counts toward the round.
 
 use std::time::Duration;
 
@@ -135,7 +136,7 @@ impl Backoff {
     /// `asked`, the wait the other party asked for, held to
     /// [`Retry::max_backoff`], when it asked for one, and the round's own
     /// wait otherwise.
-    #[cfg(feature = "feed")]
+    #[cfg(any(feature = "feed", feature = "arr"))]
     pub(crate) fn failed_asking(&mut self, asked: Option<Duration>) -> Wait {
         let own = self.failed();
         match asked {
@@ -164,7 +165,7 @@ impl Backoff {
 }
 
 /// The wait before the next attempt after a failed one.
-#[cfg(feature = "feed")]
+#[cfg(any(feature = "feed", feature = "arr"))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Wait {
     /// The round's own wait, which the forwarder jitters.
@@ -257,7 +258,7 @@ mod tests {
         );
     }
 
-    #[cfg(feature = "feed")]
+    #[cfg(any(feature = "feed", feature = "arr"))]
     #[test]
     fn an_asked_wait_is_held_to_max_backoff_and_counts_toward_the_round() {
         use super::Wait;

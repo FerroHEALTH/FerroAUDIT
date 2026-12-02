@@ -91,10 +91,99 @@ pub(super) fn frame(xml: &SecretSlice<u8>) -> SecretSlice<u8> {
 /// The repository's receiving forwarder over an in-memory spool into
 /// `store`.
 fn repository(store: &Arc<Memory>) -> (Spool, Arc<Forwarder>) {
+    repository_with(store, retry())
+}
+
+fn repository_with(store: &Arc<Memory>, retry: Retry) -> (Spool, Arc<Forwarder>) {
     let spool = Spool::in_memory(BOUNDS);
     let store: Arc<dyn AuditStore> = store.clone();
-    let forwarder = Forwarder::into_store(spool.clone(), store, retry());
+    let forwarder = Forwarder::into_store(spool.clone(), store, retry);
     (spool, forwarder)
+}
+
+/// Spools one frame into `receiving` while `store` is unavailable naming
+/// `asked`, makes the store available once it was asked the first time,
+/// and returns the time between the first two attempts.
+async fn second_attempt_after(
+    store: &Arc<Memory>,
+    retry: Retry,
+    asked: Option<Duration>,
+) -> Duration {
+    store.unavailable.store(true, Ordering::SeqCst);
+    *store.retry_after.lock().expect("the wait") = asked;
+    let (_spool, receiving) = repository_with(store, retry);
+    let delivering = tokio::spawn(Arc::clone(&receiving).run());
+    let bytes = frame(&message().to_xml().expect("written"));
+    let mut stream: &[u8] = secrecy::ExposeSecret::expose_secret(&bytes);
+    receive(&mut stream, &receiving, Limits::default())
+        .await
+        .expect("received");
+    let until_first = Instant::now() + Duration::from_secs(5);
+    while store.attempts.lock().expect("the attempts").is_empty() && Instant::now() < until_first {
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+    store.unavailable.store(false, Ordering::SeqCst);
+    let status = until(
+        &receiving,
+        Instant::now() + Duration::from_secs(10),
+        |status| status.delivered == 1,
+    )
+    .await;
+    receiving.stop();
+    delivering.await.expect("stops");
+    assert_eq!(status.delivered, 1, "kept once the store is back");
+    assert_eq!(store.kept().len(), 1, "kept once, nothing dropped");
+    let attempts = store.attempts.lock().expect("the attempts");
+    let [first, second] = attempts.as_slice() else {
+        panic!("two attempts, got {}", attempts.len());
+    };
+    second.duration_since(*first)
+}
+
+/// RFC 9110 §10.2.3, read for the store: the wait an unavailable store
+/// names is waited in full, in place of a longer own backoff of 15 s or
+/// more.
+#[tokio::test]
+async fn an_unavailable_store_that_names_its_wait_is_asked_again_after_it() {
+    let store = Arc::new(Memory::default());
+    let policy = Retry::new(1, Duration::from_secs(30), Duration::from_secs(30)).expect("a policy");
+    let waited = second_attempt_after(&store, policy, Some(Duration::from_secs(1))).await;
+    assert!(waited >= Duration::from_secs(1), "never sooner: {waited:?}");
+    assert!(
+        waited < Duration::from_secs(10),
+        "the named wait: {waited:?}"
+    );
+}
+
+/// A wait past the policy's longest is held to it, so a store cannot stall
+/// the repository's delivery past the operator's bound.
+#[tokio::test]
+async fn a_store_wait_past_the_longest_backoff_is_held_to_it() {
+    let store = Arc::new(Memory::default());
+    let policy = Retry::new(1, Duration::from_secs(1), Duration::from_secs(1)).expect("a policy");
+    let waited = second_attempt_after(&store, policy, Some(Duration::from_secs(3600))).await;
+    assert!(
+        waited >= Duration::from_secs(1),
+        "the longest backoff, unjittered: {waited:?}"
+    );
+    assert!(waited < Duration::from_secs(5), "not an hour: {waited:?}");
+}
+
+/// A store that names no wait leaves the forwarder's own backoff, jittered
+/// to between half of it and all of it.
+#[tokio::test]
+async fn a_store_that_names_no_wait_leaves_the_own_backoff() {
+    let store = Arc::new(Memory::default());
+    let policy = Retry::new(1, Duration::from_secs(2), Duration::from_secs(2)).expect("a policy");
+    let waited = second_attempt_after(&store, policy, None).await;
+    assert!(
+        waited >= Duration::from_secs(1),
+        "half the backoff at least: {waited:?}"
+    );
+    assert!(
+        waited < Duration::from_secs(5),
+        "the own backoff: {waited:?}"
+    );
 }
 
 /// ITI TF-2 §3.20.4.1: the messages this crate's syslog forwarder sends over
