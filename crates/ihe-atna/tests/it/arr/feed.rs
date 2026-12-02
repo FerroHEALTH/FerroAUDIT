@@ -9,8 +9,9 @@
 #[cfg(feature = "feed")]
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
+use std::time::Duration;
 #[cfg(feature = "feed")]
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use fhir_types::r4::resource::Resource;
 use http::StatusCode;
