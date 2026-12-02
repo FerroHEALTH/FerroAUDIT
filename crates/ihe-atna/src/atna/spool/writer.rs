@@ -820,8 +820,14 @@ mod tests {
         assert_eq!(1, drained(&spool).await.len());
     }
 
+    /// #264: a sealed segment is read through its index. Every segment's
+    /// bytes are overwritten once its index is written, so the full depth
+    /// reads back only if the open read no segment byte: `0xFF` bytes declare
+    /// a frame longer than the segment, which parses as no whole frame.
+    /// The open's time is the performance gate's (`perf/plan.toml`,
+    /// `spool-open`), which judges it against the base.
     #[test]
-    fn a_spool_of_a_million_messages_opens_in_seconds() {
+    fn a_spool_of_a_million_messages_opens_through_its_indexes() {
         const MESSAGES: usize = 1 << 20;
         let directory = tempfile::tempdir().expect("a directory");
         let path = directory.path().join("spool");
@@ -839,15 +845,18 @@ mod tests {
                 bytes.extend_from_slice(&crc32fast::hash(message).to_be_bytes());
                 bytes.extend_from_slice(message);
             }
-            std::fs::write(file(&path, first, SEGMENT), &bytes).expect("a segment");
             write_index(&path, first, &parse(&bytes).0).expect("its index");
+            std::fs::write(file(&path, first, SEGMENT), vec![0xFF_u8; bytes.len()])
+                .expect("a segment of the indexed length whose bytes read as no frame");
             first += u64::try_from(count).expect("small");
             left -= count;
         }
-        let opening = Instant::now();
         let spool = Spool::open(&path, bounds(SLACK)).expect("it opens");
-        let took = opening.elapsed();
-        assert_eq!(MESSAGES, spool.depth().messages);
-        assert!(took < Duration::from_secs(10), "opened in {took:?}");
+        assert_eq!(
+            MESSAGES,
+            spool.depth().messages,
+            "every message counted from the indexes, no segment byte read"
+        );
+        assert_eq!(0, spool.depth().quarantined, "nothing read as corrupt");
     }
 }
