@@ -146,9 +146,10 @@ fn a_major_failure_is_written_as_twelve() {
     assert_eq!(written(&exchange)["outcome"], "12");
 }
 
-/// FHIR R4 `audit-event-outcome`: `4` is "often equivalent to an HTTP 400
-/// response" and `8`, an unexpected error, "often equivalent to an HTTP 500
-/// response".
+/// FHIR R4 `audit-event-outcome`: `0` is "the operation completed
+/// successfully", which a `3xx` such as a `304 Not Modified` or a redirect
+/// is, `4` is "often equivalent to an HTTP 400 response" and `8`, an
+/// unexpected error, "often equivalent to an HTTP 500 response".
 #[test]
 fn an_answer_is_coded_by_its_status_class() {
     use http::StatusCode;
@@ -160,7 +161,11 @@ fn an_answer_is_coded_by_its_status_class() {
         (Some(StatusCode::UNAUTHORIZED), "4"),
         (Some(StatusCode::NOT_FOUND), "4"),
         (Some(StatusCode::TOO_MANY_REQUESTS), "4"),
-        (Some(StatusCode::NOT_MODIFIED), "4"),
+        (Some(StatusCode::NOT_MODIFIED), "0"),
+        (Some(StatusCode::FOUND), "0"),
+        (Some(StatusCode::SEE_OTHER), "0"),
+        (Some(StatusCode::TEMPORARY_REDIRECT), "0"),
+        (Some(StatusCode::PERMANENT_REDIRECT), "0"),
         (Some(StatusCode::INTERNAL_SERVER_ERROR), "8"),
         (Some(StatusCode::BAD_GATEWAY), "8"),
         (Some(StatusCode::SERVICE_UNAVAILABLE), "8"),

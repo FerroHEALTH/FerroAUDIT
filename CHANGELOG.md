@@ -11,6 +11,13 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Fixed
+
+- `balp::Outcome::of_answer` codes a `3xx` answer, such as a `304 Not
+  Modified` or a redirect, as `Success` (`0`): FHIR R4 ValueSet
+  `audit-event-outcome` gives `0` to an operation that completed, and a
+  `3xx` is one. It coded every `3xx` as a minor failure (`4`) (#373).
+
 ## [0.38.1] - 2026-12-02
 
 v0.38.0 was tagged but never published: its release run stopped at the
