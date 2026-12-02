@@ -11,6 +11,11 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [0.39.0] - 2026-12-02
+
+A BALP record of an HTTP exchange answered with a `3xx` now carries the
+outcome `0`; a product that read `4` for a `304 Not Modified` reads `0`.
+
 ### Fixed
 
 - `balp::Outcome::of_answer` codes a `3xx` answer, such as a `304 Not
@@ -1780,7 +1785,8 @@ FerroFED with its tests, and the repository setup. A product that used
   specification guard, CodeQL, Scorecard, Dependabot, and the release lane
   with crates.io Trusted Publishing.
 
-[Unreleased]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.38.1...HEAD
+[Unreleased]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.39.0...HEAD
+[0.39.0]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.38.1...v0.39.0
 [0.38.1]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.38.0...v0.38.1
 [0.38.0]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.37.0...v0.38.0
 [0.37.0]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.35.0...v0.37.0
