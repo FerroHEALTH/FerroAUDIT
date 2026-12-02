@@ -11,6 +11,15 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Changed
+
+- The Audit Record Repository's syslog-to-store forwarder waits the
+  `retry_after` an unavailable store names in `StoreError::Unavailable`,
+  unjittered and at most its policy's `max_backoff`, as the FHIR Feed
+  forwarder waits a `Retry-After`; a store that names none leaves the own
+  backoff, and the message stays at the head of the spool throughout
+  (#367).
+
 ## [0.38.0] - 2026-12-02
 
 The Audit Record Repository's `503` tells its senders how long to wait,

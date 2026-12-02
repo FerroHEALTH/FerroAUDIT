@@ -20,7 +20,7 @@ mod syslog;
 
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use fhir_types::r4::audit_event::AuditEvent;
 use ihe_atna::arr::search::matches;
@@ -36,6 +36,8 @@ pub(crate) struct Memory {
     pub(crate) refusing: AtomicBool,
     /// The wait the store names while it is unavailable.
     pub(crate) retry_after: Mutex<Option<Duration>>,
+    /// When each `keep` was asked, kept or not.
+    pub(crate) attempts: Mutex<Vec<Instant>>,
 }
 
 /// Why the test store did not keep a record.
@@ -59,6 +61,10 @@ impl Memory {
 #[async_trait::async_trait]
 impl AuditStore for Memory {
     async fn keep(&self, record: AuditEvent) -> Result<Option<String>, StoreError> {
+        self.attempts
+            .lock()
+            .expect("the attempts")
+            .push(Instant::now());
         if self.unavailable.load(Ordering::SeqCst) {
             return Err(self.unavailable_error());
         }
