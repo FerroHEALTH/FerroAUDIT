@@ -441,3 +441,27 @@ async fn an_unavailable_store_returns_no_records() {
     );
     assert!(matches!(answer.body, Some(Resource::OperationOutcome(_))));
 }
+
+/// RFC 9110 §10.2.3: the `503` of an ITI-81 retrieval carries the wait the
+/// unavailable store names, and none when it names none or refused.
+#[tokio::test]
+async fn an_unavailable_store_names_its_wait_on_the_503() {
+    let requester = requester();
+    let store = store();
+    store.unavailable.store(true, Ordering::SeqCst);
+    let answer = retrieve(&store, retrieval("date=2013-01-05", &requester)).await;
+    assert_eq!(answer.status, StatusCode::SERVICE_UNAVAILABLE);
+    assert_eq!(None, answer.retry_after);
+    *store.retry_after.lock().expect("the wait") = Some(std::time::Duration::from_secs(5));
+    let answer = retrieve(&store, retrieval("date=2013-01-05", &requester)).await;
+    assert_eq!(answer.status, StatusCode::SERVICE_UNAVAILABLE);
+    assert_eq!(Some(std::time::Duration::from_secs(5)), answer.retry_after);
+
+    let refusing = Memory::default();
+    refusing.kept.lock().expect("the store").push(found());
+    refusing.refusing.store(true, Ordering::SeqCst);
+    *refusing.retry_after.lock().expect("the wait") = Some(std::time::Duration::from_secs(5));
+    let answer = retrieve(&refusing, retrieval("date=2013-01-05", &requester)).await;
+    assert_eq!(answer.status, StatusCode::SERVICE_UNAVAILABLE);
+    assert_eq!(None, answer.retry_after, "a refused record names no wait");
+}

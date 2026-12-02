@@ -461,7 +461,7 @@ impl<O: Outbox> Forwarder<O> {
                         self.back_off(&mut backoff).await;
                     }
                 }
-                Err(error @ crate::arr::StoreError::Unavailable(_)) => {
+                Err(error @ crate::arr::StoreError::Unavailable { .. }) => {
                     tracing::warn!(target: crate::atna::targets::REPOSITORY,
                         error = %chain(&error),
                         "the audit store is unavailable; the received message stays spooled"

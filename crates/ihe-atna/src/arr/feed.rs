@@ -10,14 +10,17 @@
 //! writes. A record is answered with a `2xx` only once the store kept it; a
 //! store that cannot keep it now is answered with a `503`, which the
 //! sender's forwarder retries from its spool, so no record is lost between
-//! the two.
+//! the two. The `503` carries the store's expected wait as `Retry-After`
+//! (RFC 9110 §10.2.3) when the store names one.
+
+use std::time::Duration;
 
 use fhir_types::r4::audit_event::AuditEvent;
 use fhir_types::r4::bundle::{Bundle, BundleEntry, BundleEntryResponse};
 use fhir_types::r4::operation_outcome::OperationOutcome;
 use fhir_types::r4::primitives;
 use fhir_types::r4::resource::Resource;
-use http::StatusCode;
+use http::{HeaderValue, StatusCode};
 
 use super::{AuditStore, StoreError};
 use crate::retrieve::bundle::{IssueType, refusal};
@@ -58,6 +61,11 @@ pub struct Answer {
     /// The body: the `batch-response` Bundle of a batch, or the
     /// `OperationOutcome` of a refusal.
     pub body: Option<Resource>,
+    /// The wait a `503` asks of its sender, the store's
+    /// [`StoreError::Unavailable`] `retry_after`; `None` on every other
+    /// answer and when the store named no wait. The product's server writes
+    /// it as the `Retry-After` field [`Answer::retry_after_value`] gives.
+    pub retry_after: Option<Duration>,
 }
 
 impl Answer {
@@ -69,7 +77,20 @@ impl Answer {
                 code,
                 diagnostics,
             )))),
+            retry_after: None,
         }
+    }
+
+    /// The `Retry-After` field value of [`Answer::retry_after`]: its
+    /// `delay-seconds`, whole seconds rounded up so the sender never comes
+    /// back early (RFC 9110 §10.2.3).
+    #[must_use]
+    pub fn retry_after_value(&self) -> Option<HeaderValue> {
+        let wait = self.retry_after?;
+        let seconds = wait
+            .as_secs()
+            .saturating_add(u64::from(wait.subsec_nanos() > 0));
+        Some(HeaderValue::from(seconds))
     }
 }
 
@@ -88,11 +109,17 @@ pub async fn receive(store: &dyn AuditStore, format: Format, body: &[u8]) -> Ans
     };
     match resource {
         Resource::AuditEvent(record) => {
-            let (status, location, outcome) = keep(store, *record).await;
+            let Kept {
+                status,
+                location,
+                outcome,
+                retry_after,
+            } = keep(store, *record).await;
             Answer {
                 status,
                 location,
                 body: outcome.map(|outcome| Resource::OperationOutcome(Box::new(outcome))),
+                retry_after,
             }
         }
         Resource::Bundle(bundle) => batch(store, *bundle).await,
@@ -127,39 +154,50 @@ fn read(format: Format, body: &[u8]) -> Result<Resource, Answer> {
     }
 }
 
-/// Keeps one record: the status, the `Location` and the refusal of its
-/// answer.
-async fn keep(
-    store: &dyn AuditStore,
-    record: AuditEvent,
-) -> (StatusCode, Option<String>, Option<OperationOutcome>) {
+/// How one record was kept: the status, the `Location`, the refusal and the
+/// wait of its answer.
+struct Kept {
+    status: StatusCode,
+    location: Option<String>,
+    outcome: Option<OperationOutcome>,
+    retry_after: Option<Duration>,
+}
+
+/// Keeps one record.
+async fn keep(store: &dyn AuditStore, record: AuditEvent) -> Kept {
     match store.keep(record).await {
-        Ok(id) => (
-            StatusCode::CREATED,
-            id.map(|id| format!("AuditEvent/{id}")),
-            None,
-        ),
+        Ok(id) => Kept {
+            status: StatusCode::CREATED,
+            location: id.map(|id| format!("AuditEvent/{id}")),
+            outcome: None,
+            retry_after: None,
+        },
         Err(StoreError::Refused(error)) => {
             tracing::warn!(target: crate::atna::targets::REPOSITORY, error = %crate::atna::chain(error.as_ref()), "the audit store refused an AuditEvent");
-            (
-                StatusCode::UNPROCESSABLE_ENTITY,
-                None,
-                Some(refusal(
+            Kept {
+                status: StatusCode::UNPROCESSABLE_ENTITY,
+                location: None,
+                outcome: Some(refusal(
                     IssueType::Invalid,
                     "the repository does not keep this AuditEvent",
                 )),
-            )
+                retry_after: None,
+            }
         }
-        Err(StoreError::Unavailable(error)) => {
-            tracing::warn!(target: crate::atna::targets::REPOSITORY, error = %crate::atna::chain(error.as_ref()), "the audit store is unavailable; an AuditEvent is refused for its sender to retry");
-            (
-                StatusCode::SERVICE_UNAVAILABLE,
-                None,
-                Some(refusal(
+        Err(StoreError::Unavailable {
+            source,
+            retry_after,
+        }) => {
+            tracing::warn!(target: crate::atna::targets::REPOSITORY, error = %crate::atna::chain(source.as_ref()), "the audit store is unavailable; an AuditEvent is refused for its sender to retry");
+            Kept {
+                status: StatusCode::SERVICE_UNAVAILABLE,
+                location: None,
+                outcome: Some(refusal(
                     IssueType::Transient,
                     "the repository cannot keep the AuditEvent now; send it again",
                 )),
-            )
+                retry_after,
+            }
         }
     }
 }
@@ -183,16 +221,24 @@ async fn batch(store: &dyn AuditStore, bundle: Bundle) -> Answer {
             .as_ref()
             .and_then(|request| request.method.value.as_deref())
             == Some("POST");
-        let (status, location, outcome) = match entry.resource {
+        // NOTE: FHIR R4 Bundle.entry.response carries no header fields, so an entry's
+        // wait has no place in a batch-response, which is answered 200.
+        let Kept {
+            status,
+            location,
+            outcome,
+            ..
+        } = match entry.resource {
             Some(Resource::AuditEvent(record)) if post => keep(store, *record).await,
-            _ => (
-                StatusCode::UNPROCESSABLE_ENTITY,
-                None,
-                Some(refusal(
+            _ => Kept {
+                status: StatusCode::UNPROCESSABLE_ENTITY,
+                location: None,
+                outcome: Some(refusal(
                     IssueType::Invalid,
                     "each entry is a POST of an AuditEvent",
                 )),
-            ),
+                retry_after: None,
+            },
         };
         entries.push(BundleEntry {
             response: Some(BundleEntryResponse {
@@ -212,6 +258,7 @@ async fn batch(store: &dyn AuditStore, bundle: Bundle) -> Answer {
             entry: entries,
             ..Bundle::default()
         }))),
+        retry_after: None,
     }
 }
 

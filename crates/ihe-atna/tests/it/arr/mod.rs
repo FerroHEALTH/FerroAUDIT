@@ -20,6 +20,7 @@ mod syslog;
 
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Duration;
 
 use fhir_types::r4::audit_event::AuditEvent;
 use ihe_atna::arr::search::matches;
@@ -33,6 +34,8 @@ pub(crate) struct Memory {
     pub(crate) kept: Mutex<Vec<AuditEvent>>,
     pub(crate) unavailable: AtomicBool,
     pub(crate) refusing: AtomicBool,
+    /// The wait the store names while it is unavailable.
+    pub(crate) retry_after: Mutex<Option<Duration>>,
 }
 
 /// Why the test store did not keep a record.
@@ -44,13 +47,20 @@ impl Memory {
     pub(crate) fn kept(&self) -> Vec<AuditEvent> {
         self.kept.lock().expect("the store").clone()
     }
+
+    fn unavailable_error(&self) -> StoreError {
+        StoreError::Unavailable {
+            source: Box::new(Said),
+            retry_after: *self.retry_after.lock().expect("the wait"),
+        }
+    }
 }
 
 #[async_trait::async_trait]
 impl AuditStore for Memory {
     async fn keep(&self, record: AuditEvent) -> Result<Option<String>, StoreError> {
         if self.unavailable.load(Ordering::SeqCst) {
-            return Err(StoreError::Unavailable(Box::new(Said)));
+            return Err(self.unavailable_error());
         }
         if self.refusing.load(Ordering::SeqCst) {
             return Err(StoreError::Refused(Box::new(Said)));
@@ -62,7 +72,7 @@ impl AuditStore for Memory {
 
     async fn search(&self, query: &Query, _requester: &Requester) -> Result<Found, StoreError> {
         if self.unavailable.load(Ordering::SeqCst) {
-            return Err(StoreError::Unavailable(Box::new(Said)));
+            return Err(self.unavailable_error());
         }
         let kept = self.kept.lock().expect("the store");
         let found: Vec<(usize, &AuditEvent)> = kept
