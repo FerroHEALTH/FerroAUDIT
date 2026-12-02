@@ -19,8 +19,13 @@ updates:
 
   - package-ecosystem: "cargo"
     directory: "/"
+    # A dependency bump changes the root Cargo.toml, which the changelog
+    # guard counts as shipped; Dependabot writes no entry, and a bump a
+    # product notices (a public dependency's new line) is a breaking change
+    # the crate version guard holds for a person to record.
     labels:
       - "dependencies"
+      - "no-changelog"
     schedule:
       interval: "weekly"
     cooldown:

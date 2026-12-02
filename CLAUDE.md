@@ -100,7 +100,8 @@ the oracle, pinned in `docs/VERSIONS.md` and held to their provenance by
   guards), `release/` (the crate publish and the milestone check), `gh/`
   (the tracker helpers; `project.sh` only reports that FerroAUDIT has no
   roadmap board).
-- `.github/`: CI with a single required `conclusion` job, the vendored
+- `.github/`: CI with a single required `conclusion` job, the re-run of
+  its changelog guard on a label change (`pr-guards.yml`), the vendored
   specification guard, CodeQL, SonarQube Cloud (advisory), Scorecard,
   Dependabot, the release lane with crates.io Trusted Publishing (`release.yml`, `release-crate.yml`,
   `publish-crates.yml`).
@@ -145,7 +146,10 @@ the oracle, pinned in `docs/VERSIONS.md` and held to their provenance by
   code comment. A `PreToolUse` hook blocks a commit or PR command carrying
   one.
 - **Never weaken, skip, or delete a test** (`.claude/rules/testing.md`).
-- **Keep the changelog** (`CHANGELOG.md`, Keep a Changelog 1.1.0).
+- **Keep the changelog** (`CHANGELOG.md`, Keep a Changelog 1.1.0). A pull
+  request that changes what a crate ships carries an entry, which
+  `scripts/checks/changelog-guard.sh` requires unless the `no-changelog`
+  label is set.
 
 ## Licence
 

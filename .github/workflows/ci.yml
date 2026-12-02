@@ -58,11 +58,13 @@ jobs:
     permissions:
       contents: read
       issues: read
+      pull-requests: read # the no-changelog label when the changelog guard runs
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          # The crate version guard compares the pull request's base and head.
+          # The crate version and changelog guards compare the pull
+          # request's base and head.
           fetch-depth: 0
       - uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
         with:
@@ -148,6 +150,28 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
         run: bash scripts/checks/crate-version-guard.sh "$BASE" "$HEAD"
+      - name: The changelog guard refuses what it claims to
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        run: bash scripts/checks/changelog-guard.sh --self-test
+      # A change to what a crate ships has a changelog entry unless the
+      # no-changelog label is set, read from the API when the step runs,
+      # since a re-run replays the event payload; pr-guards.yml re-runs this
+      # job when the label changes after it ran (#368).
+      - name: A change to what a crate ships has a changelog entry
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          if [ "$(gh api "repos/${GH_REPO}/pulls/${PR}" --jq 'any(.labels[].name; . == "no-changelog")')" = true ]; then
+            bash scripts/checks/changelog-guard.sh --waived "$BASE" "$HEAD"
+            exit 0
+          fi
+          bash scripts/checks/changelog-guard.sh "$BASE" "$HEAD"
       - name: Dependency review
         uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
         if: ${{ !cancelled() && github.event_name == 'pull_request' }}
