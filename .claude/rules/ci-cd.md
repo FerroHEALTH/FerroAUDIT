@@ -21,8 +21,9 @@ Actions Security Cheat Sheet, SLSA v1.0, OpenSSF Scorecard, and Sigstore.
   `--all-features`; `cargo nextest run --workspace --locked` with and without
   `--all-features`, plus `cargo test --doc`; `cargo doc` with
   `RUSTDOCFLAGS=-D warnings`; `cargo deny check`; `cargo publish -p
-  ihe-atna --dry-run --locked`; the crate-version guard and
-  `dependency-review-action` on pull requests; the build on the declared
+  ihe-atna --dry-run --locked`; the crate-version guard, the changelog
+  guard (`no-changelog` waives its entry) and `dependency-review-action` on
+  pull requests; the build on the declared
   MSRV). The `conclusion` job is the single required status check on `main`.
 
   These run as four jobs that all start at once, `guards` (every guard, the
@@ -42,6 +43,10 @@ Actions Security Cheat Sheet, SLSA v1.0, OpenSSF Scorecard, and Sigstore.
   every feature with only the unit tests (`--lib --bins`) run, since two
   pull requests that each passed alone can break a test binary together. `conformance` and `cargo-semver-checks` do not run
   there. `conclusion` reads a skipped job as a pass.
+- `.github/workflows/pr-guards.yml`: re-runs ci.yml's `guards` job when the
+  `no-changelog` label changes after the changelog guard ran, on the label
+  event or on the completion of a CI run in flight; it checks nothing out
+  and reads the pull request through the API only.
 - `.github/workflows/specs.yml`: the vendored-specification guard,
   `scripts/checks/versions.sh`, offline, on the same events.
 - `.github/workflows/codeql.yml`: CodeQL over the `actions` language and Rust,

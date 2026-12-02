@@ -118,7 +118,9 @@ Labels carry what the platform has no field for. Bootstrap them with
   project grows; keep the set small and meaningful.
 - **Workflow:** `security`, `dependencies` (Dependabot), `blocked-upstream`
   (waits on an upstream specification or tool release), and the pull-request
-  escape hatch `no-changelog`.
+  escape hatch `no-changelog`, which waives the changelog entry
+  `scripts/checks/changelog-guard.sh` requires of a change to what a crate
+  ships, for a change no product notices (a test inside `src/`, a comment).
 - **Outbound:** `upstream-report` for a report of a defect, contradiction, or
   silence in a published specification. The issue IS the report: it opens with
   a plain summary, then what the specification says (with citations), what this
