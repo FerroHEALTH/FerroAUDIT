@@ -10,15 +10,18 @@
 #   scripts/perf/gate.sh build [BASE]
 #       Builds the harness of the checkout, the head, and of its base: the
 #       merge base of HEAD with BASE, a commit or ref, or with no BASE the
-#       newest v* tag before HEAD, the last release, else HEAD's first
-#       parent. The base is built from `git archive` of that commit under
+#       newest v* tag before HEAD whose GitHub release was published (a tag
+#       whose release is a draft or missing is passed over), else HEAD's
+#       first parent. The base is built from `git archive` of that commit under
 #       target/, with its own toolchain pin, into the same target directory.
 #       The base runs the head's copy of the harness, built over the base's
 #       crates and workspace dependency lines, so both arms answer the same
 #       plan and only the library differs. When the head's harness does not
 #       build over the base's crates (the head broke an API it uses), the
-#       base runs its own harness, which then must answer every request of
-#       the plan.
+#       base runs its own harness, and a plan group that harness does not
+#       answer with the plan's status, probed once, is left out of the run
+#       for both arms, so the two answer the same plan and the run names
+#       each group it left out.
 #   scripts/perf/gate.sh run
 #       Starts both harnesses, the head on 127.0.0.1:8080 and the base on
 #       127.0.0.1:8081, each with its spools in a directory of its own, and
@@ -46,18 +49,45 @@ die() {
   exit 2
 }
 
+# published TAG: whether TAG has a published GitHub release. A draft, which
+# the workflow's read token does not see, and a missing release answer 404,
+# so a tag whose release never published is passed over; any other failure
+# of the read stops the gate. PERF_GATE_PUBLISHED, a list of tags one per
+# line, answers in its place for the self-test.
+published() {
+  local tag="$1" out
+  if [[ -n "${PERF_GATE_PUBLISHED+set}" ]]; then
+    grep -qxF -- "$tag" <<< "$PERF_GATE_PUBLISHED"
+    return
+  fi
+  if out="$(cd "$root" && gh api "repos/{owner}/{repo}/releases/tags/$tag" --jq '.draft' 2>&1)"; then
+    [[ "$out" == false ]]
+    return
+  fi
+  grep -q 'HTTP 404' <<< "$out" && return 1
+  die "the release of $tag could not be read: $out"
+}
+
 # base_rev [BASE] [AT]: the commit the base is built from, resolved from AT
-# (HEAD by default).
+# (HEAD by default): the merge base with BASE, or with no BASE the newest
+# v* tag before AT, by version, whose release was published, else AT's
+# first parent.
 base_rev() {
   local base="${1:-}" at="${2:-HEAD}" tag
   [[ "$base" =~ ^0+$ ]] && base=""
   if [[ -n "$base" ]]; then
     git -C "$root" merge-base "$at" "$base"
-  elif tag="$(git -C "$root" describe --tags --abbrev=0 --match 'v[0-9]*' "$at^" 2> /dev/null)"; then
-    git -C "$root" rev-parse "$tag^{commit}"
-  else
-    git -C "$root" rev-parse "$at^1"
+    return
   fi
+  while IFS= read -r tag; do
+    [[ -n "$tag" ]] || continue
+    if published "$tag"; then
+      git -C "$root" rev-parse "$tag^{commit}"
+      return
+    fi
+    echo "perf-gate: $tag has no published release; it is passed over" >&2
+  done < <(git -C "$root" tag --merged "$at^" --list 'v[0-9]*' --sort=-version:refname 2> /dev/null || true)
+  git -C "$root" rev-parse "$at^1"
 }
 
 # bootstrap HEAD_ROOT TREE: puts the head's harness in the base TREE in
@@ -105,12 +135,14 @@ build() {
   bootstrap "$root" "$BASE_TREE/src"
   if (cd "$BASE_TREE/src" && cargo build --release -p perf-arr --target-dir "$root/target"); then
     echo "perf-gate: the base runs the head's harness over its own crates"
+    printf 'head\n' > "$BASE_TREE/harness"
   elif [[ -n "$own" ]]; then
     echo "perf-gate: the head's harness does not build over the base's crates; the base runs its own"
     rm -r -- "${BASE_TREE:?}/src/$HARNESS"
     cp -R "$own/harness" "$BASE_TREE/src/$HARNESS"
     cp "$own/Cargo.toml" "$own/Cargo.lock" "$BASE_TREE/src/"
     (cd "$BASE_TREE/src" && cargo build --release ${locked:+"$locked"} -p perf-arr --target-dir "$root/target")
+    printf 'own\n' > "$BASE_TREE/harness"
   else
     die "the head's harness does not build over the base's crates, and the base has no harness of its own"
   fi
@@ -159,6 +191,52 @@ server_up() {
   die "the $1 harness did not come up: $(tail -n 5 "$WORK/$1/server.log" 2> /dev/null | tr '\n' ' ')"
 }
 
+# without PLAN GROUP...: PLAN with the [[requests]] of each GROUP left out.
+without() {
+  local plan="$1"
+  shift
+  awk -v drop=" $* " '
+    /^\[\[requests\]\]/ { flush(); held = $0 "\n"; inside = 1; next }
+    /^\[/ { flush(); inside = 0; print; next }
+    inside { held = held $0 "\n"; if ($0 ~ /^group = /) { g = $0; sub(/^group = "/, "", g); sub(/".*$/, "", g); if (index(drop, " " g " ")) skip = 1 }; next }
+    { print }
+    function flush() { if (held != "" && !skip) printf "%s", held; held = ""; skip = 0 }
+    END { flush() }
+  ' "$plan"
+}
+
+# unanswered PORT PLAN: the groups of PLAN the harness on PORT does not
+# answer with the status the plan expects, each request sent once as the
+# plan writes it, with every `{{variable}}` at its smallest value.
+unanswered() {
+  python3 -I - "$1" "$2" << 'PY'
+import re, sys, tomllib, urllib.error, urllib.request
+
+port, path = sys.argv[1], sys.argv[2]
+with open(path, "rb") as plan_file:
+    plan = tomllib.load(plan_file)
+values = {name: str(spec.get("min", 0)) for name, spec in plan.get("vars", {}).items()}
+fill = lambda text: re.sub(r"\{\{(\w+)\}\}", lambda m: values.get(m.group(1), "0"), text)
+missed = []
+for request in plan.get("requests", []):
+    body = request.get("body")
+    sent = urllib.request.Request(
+        f"http://127.0.0.1:{port}{fill(request['path'])}",
+        data=None if body is None else fill(body).encode(),
+        headers=request.get("headers", {}),
+        method=request["method"],
+    )
+    try:
+        with urllib.request.urlopen(sent, timeout=30) as answer:
+            status = answer.status
+    except urllib.error.HTTPError as error:
+        status = error.code
+    if status != request["status"] and request["group"] not in missed:
+        missed.append(request["group"])
+print("\n".join(missed))
+PY
+}
+
 run() {
   [[ $# -eq 0 ]] || die "usage: gate.sh run"
   cd "$root"
@@ -178,8 +256,21 @@ run() {
   if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
     printf "The base is \`%s\`.\n\n" "$(< "$BASE_TREE/rev")" >> "$GITHUB_STEP_SUMMARY"
   fi
+  local plan="$PLAN" dropped=""
+  if [[ "$(cat "$BASE_TREE/harness" 2> /dev/null)" == own ]]; then
+    dropped="$(unanswered "$BASE_PORT" "$PLAN" | tr '\n' ' ')" || die "the plan could not be probed on the base"
+  fi
+  if [[ -n "${dropped// /}" ]]; then
+    plan="$WORK/plan.toml"
+    # shellcheck disable=SC2086 # one word per group
+    without "$PLAN" $dropped > "$plan"
+    echo "perf-gate: the base's own harness does not answer the plan's ${dropped% }; left out for both arms"
+    if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
+      printf "The base runs its own harness, which does not answer the plan's %s as the plan expects; left out for both arms.\n\n" "${dropped% }" >> "$GITHUB_STEP_SUMMARY"
+    fi
+  fi
   mkdir -p target/perf
-  ferrohealth-perf ab --plan "$PLAN" \
+  ferrohealth-perf ab --plan "$plan" \
     --base-url "http://127.0.0.1:$BASE_PORT" --base-pid "$base_pid" \
     --head-url "http://127.0.0.1:$HEAD_PORT" --head-pid "$head_pid" \
     --out-dir target/perf || code=$?
@@ -219,6 +310,44 @@ self_test() {
   check "a second bootstrap changes nothing" 1 "$(grep -c '^axum = ' "$tree/Cargo.toml")"
   check "the head's harness takes the place of the base's" 0 "$([[ -e "$tree/$HARNESS/own.rs" ]] && echo 1 || echo 0)"
   check "no copy of the harness nests in the base's" 0 "$([[ -e "$tree/$HARNESS/perf-arr" ]] && echo 1 || echo 0)"
+  printf '# head\n\n[load]\nrate = 1.0\n\n[vars.p]\nkind = "random"\nmin = 7\nmax = 9\n\n# a\n[[requests]]\ngroup = "a"\nmethod = "GET"\npath = "/a/{{p}}"\nstatus = 200\n\n# b\n[[requests]]\ngroup = "b"\nmethod = "POST"\npath = "/b"\nstatus = 204\nheaders = { x = "y" }\n\n[[requests]]\ngroup = "c"\nmethod = "POST"\npath = "/c"\nstatus = 202\nbody = "q-{{p}}"\n' > "$work/plan.toml"
+  groups() { grep '^group = ' "$1" | tr -d '"' | sed 's/^group = //' | tr '\n' ' '; }
+  without "$work/plan.toml" b > "$work/left.toml"
+  check "a group left out leaves the plan without it" "a c " "$(groups "$work/left.toml")"
+  check "the plan's other tables stay" 1 "$(grep -c '^rate = 1.0$' "$work/left.toml")"
+  check "the request kept after a dropped one keeps its fields" 1 "$(grep -c '^status = 202$' "$work/left.toml")"
+  check "the dropped request's fields go with it" 0 "$(grep -c 'headers = ' "$work/left.toml")"
+  # A stub harness on a free port: it answers /a/7 with 200, POST /c with
+  # 202 only for the body q-7, and every other request with 404, so b is
+  # the one group a base without its route leaves out.
+  python3 -I - "$work/port" << 'PY' &
+import http.server, sys
+class Stub(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+    def answer(self, code):
+        self.send_response(code)
+        self.send_header("content-length", "0")
+        self.end_headers()
+    def do_GET(self):
+        self.answer(200 if self.path == "/a/7" else 404)
+    def do_POST(self):
+        body = self.rfile.read(int(self.headers.get("content-length", 0)))
+        self.answer(202 if self.path == "/c" and body == b"q-7" else 404)
+server = http.server.HTTPServer(("127.0.0.1", 0), Stub)
+with open(sys.argv[1], "w") as port:
+    port.write(str(server.server_address[1]))
+server.serve_forever()
+PY
+  local stub=$! port=""
+  for _ in $(seq 1 50); do
+    port="$(cat "$work/port" 2> /dev/null || true)"
+    [[ -n "$port" ]] && break
+    sleep 0.1
+  done
+  check "a group the base does not answer as the plan expects is found, and only it" "b" "$(unanswered "$port" "$work/plan.toml")"
+  kill "$stub"
+  wait "$stub" 2> /dev/null || true
   check "the plan and the harness are where the gate reads them" 1 "$([[ -f "$root/$PLAN" && -f "$root/$HARNESS/Cargo.toml" ]] && echo 1 || echo 0)"
   local repo="$work/repo" saved_root="$root"
   git init --quiet "$repo"
@@ -228,20 +357,25 @@ self_test() {
   git -C "$repo" -c tag.gpgsign=false tag v0.0.1
   git -C "$repo" -c tag.gpgsign=false tag vendor-snapshot
   commit three
+  git -C "$repo" -c tag.gpgsign=false tag v0.0.2
   git -C "$repo" branch side
   commit four
   git -C "$repo" checkout --quiet side
   commit side-only
   git -C "$repo" checkout --quiet -
   root="$repo"
-  check "with no BASE the base is the newest release tag before HEAD" \
-    "$(git -C "$repo" rev-parse v0.0.1)" "$(base_rev "")"
+  check "with no BASE the base is the newest published release tag before HEAD" \
+    "$(git -C "$repo" rev-parse v0.0.2)" "$(PERF_GATE_PUBLISHED=$'v0.0.1\nv0.0.2' base_rev "")"
+  check "a tag whose release never published is passed over" \
+    "$(git -C "$repo" rev-parse v0.0.1)" "$(PERF_GATE_PUBLISHED='v0.0.1' base_rev "" 2> /dev/null)"
   check "a BASE names its merge base with HEAD" \
     "$(git -C "$repo" rev-parse HEAD~1)" "$(base_rev side)"
-  check "an all-zero BASE takes the previous release" \
-    "$(git -C "$repo" rev-parse v0.0.1)" "$(base_rev 0000000000000000000000000000000000000000)"
+  check "an all-zero BASE takes the previous published release" \
+    "$(git -C "$repo" rev-parse v0.0.1)" "$(PERF_GATE_PUBLISHED='v0.0.1' base_rev 0000000000000000000000000000000000000000 2> /dev/null)"
   check "with no tag before it the base is the first parent" \
-    "$(git -C "$repo" rev-parse v0.0.1~1)" "$(base_rev "" v0.0.1)"
+    "$(git -C "$repo" rev-parse v0.0.1~1)" "$(PERF_GATE_PUBLISHED='v0.0.1' base_rev "" v0.0.1)"
+  check "with no published tag before it the base is the first parent" \
+    "$(git -C "$repo" rev-parse HEAD~1)" "$(PERF_GATE_PUBLISHED='' base_rev "" 2> /dev/null)"
   root="$saved_root"
   [[ "$failed" -eq 0 ]] || exit 1
   echo "perf-gate: self-test OK ($n checks)."

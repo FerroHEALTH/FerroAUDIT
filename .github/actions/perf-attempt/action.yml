@@ -43,6 +43,10 @@ runs:
       shell: bash
       env:
         BASE: ${{ inputs.base }}
+        # The release base is the newest tag whose GitHub release was
+        # published, read with the job's read token.
+        GH_TOKEN: ${{ github.token }}
+        GH_REPO: ${{ github.repository }}
       run: bash scripts/perf/gate.sh build "$BASE"
     - name: Gate the performance
       id: gate

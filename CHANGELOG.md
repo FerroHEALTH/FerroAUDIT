@@ -11,6 +11,14 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [0.38.1] - 2026-12-02
+
+v0.38.0 was tagged but never published: its release run stopped at the
+performance gate, which judged the two arms on different plans (#371). This
+release carries every change of the 0.38.0 section below, read with it, and
+the syslog-to-store forwarder's wait, so products move from 0.37.0 straight
+to `=0.38.1` with the 0.38.0 changes to `StoreError::Unavailable`.
+
 ### Changed
 
 - The Audit Record Repository's syslog-to-store forwarder waits the
@@ -19,6 +27,14 @@ and this project adheres to
   forwarder waits a `Retry-After`; a store that names none leaves the own
   backoff, and the message stays at the head of the spool throughout
   (#367).
+
+### Fixed
+
+- The performance gate judges both arms on the same plan: when the base
+  runs its own harness, every plan group it does not answer with the plan's
+  status is left out for both arms and named in the run's summary, and the
+  release base is the newest tag whose GitHub release was published, so
+  0.38's changes are judged against v0.37.0 (#371).
 
 ## [0.38.0] - 2026-12-02
 
@@ -1757,7 +1773,8 @@ FerroFED with its tests, and the repository setup. A product that used
   specification guard, CodeQL, Scorecard, Dependabot, and the release lane
   with crates.io Trusted Publishing.
 
-[Unreleased]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.38.0...HEAD
+[Unreleased]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.38.1...HEAD
+[0.38.1]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.38.0...v0.38.1
 [0.38.0]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.37.0...v0.38.0
 [0.37.0]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.35.0...v0.37.0
 [0.35.0]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.34.0...v0.35.0

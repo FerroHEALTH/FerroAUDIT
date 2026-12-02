@@ -60,9 +60,17 @@ counts in the CPU and memory of the run.
 mode: once over the head's `ihe-atna`, and once over the base's. Both arms
 run the head's harness, so they answer the same plan and only the library
 differs. A base whose crates the head's harness does not build over (the
-head broke an API the harness uses) runs its own harness. On a pull
-request the base is the pull request's base. In the release lane the base is
-the newest `v*` tag before the tagged commit, the last published release.
+head broke an API the harness uses) runs its own harness. The gate then
+sends each request of the plan once to the base, and leaves out, for both
+arms, every group the base does not answer with the plan's status, naming
+each in the run's summary, so the two arms still answer the same plan. The
+v0.38.0 release run judged a head that reopened a full spool on every
+`spool-open` request against a base that answered `404`, and failed on CPU
+per request for work only one arm did (#371). On a pull request the base is
+the pull request's base. In the release lane the base is the newest `v*`
+tag before the tagged commit whose GitHub release was published, the last
+published release: a tag whose release is a draft or was never published,
+such as v0.38.0, is passed over.
 
 The tool holds the head's idle CPU under 2 % of one core. It then runs four
 pairs of 60-second load phases, the base and the head at once on the same
