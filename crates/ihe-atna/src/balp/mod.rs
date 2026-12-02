@@ -424,15 +424,16 @@ impl Outcome {
     }
 
     /// The outcome of an HTTP exchange whose final answer had `status`, or
-    /// that had no answer when `status` is `None`: a `2xx` is
+    /// that had no answer when `status` is `None`: a `2xx` or a `3xx` is
     /// [`Outcome::Success`], a `5xx` or no answer [`Outcome::SeriousFailure`],
     /// and every other status [`Outcome::MinorFailure`].
     #[must_use]
     pub fn of_answer(status: Option<http::StatusCode>) -> Self {
-        // NOTE: FHIR R4 audit-event-outcome relates 4 to an HTTP 400 and 8, an unexpected
-        // error, to an HTTP 500; a status of neither class is a failure the request met.
+        // NOTE: FHIR R4 ValueSet audit-event-outcome code 0 is "the operation completed
+        // successfully", which a 3xx such as a 304 Not Modified is; 4 relates to an HTTP 400
+        // and 8 to an HTTP 500, so any other status is a failure the request met.
         match status {
-            Some(status) if status.is_success() => Self::Success,
+            Some(status) if status.is_success() || status.is_redirection() => Self::Success,
             Some(status) if status.is_server_error() => Self::SeriousFailure,
             Some(_) => Self::MinorFailure,
             None => Self::SeriousFailure,
