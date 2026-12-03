@@ -80,8 +80,13 @@ toml = { version = "1.1.8", default-features = false, features = ["std", "parse"
 # Verified on crates.io 2026-11-21 (0.62.0).
 jsonschema = { version = "0.63.1", default-features = false }
 # Test-only: FerroEHR's archetype-id parser, which the category map's
-# ARCHETYPE_ID check is held to.
-openehr-base = "0.3.0"
+# ARCHETYPE_ID check is held to, on the line openehr-rm builds on. Verified on
+# crates.io 2026-12-03 (0.6.1).
+openehr-base = "0.6.1"
+# The checkpoint witness (ehds-logging feature `witness`): FerroEHR's draft
+# ACCESS_LOG_CHECKPOINT as openehr-rm generates it, behind its `draft`
+# feature. Verified on crates.io 2026-12-03 (0.6.1).
+openehr-rm = { version = "0.6.1", default-features = false }
 # Test-only: the TLS table the tests' reader of TLS material for the FHIR
 # Feed's test client takes; the same Licensor's BUSL-1.1 code, already
 # linked through ferrohealth-smart.

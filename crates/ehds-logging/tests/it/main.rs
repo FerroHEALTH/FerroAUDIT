@@ -39,6 +39,9 @@ mod retention;
 mod schema;
 #[cfg(test)]
 mod withheld;
+#[cfg(test)]
+#[cfg(feature = "witness")]
+mod witness;
 
 /// A record of a read by a local user, with no feature's types.
 #[cfg(test)]

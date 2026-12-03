@@ -97,7 +97,7 @@ const SHARED: &[&str] = &["ferrohealth-secret"];
 
 #[test]
 fn no_feature_depends_on_an_interoperability_component_or_a_product() {
-    for feature in ["", "balp", "atna"] {
+    for feature in ["", "balp", "atna", "witness"] {
         let closure = tree(feature, None);
         for name in INTEROPERABILITY {
             assert!(
@@ -150,5 +150,9 @@ fn only_balp_and_atna_add_the_audit_transport() {
     assert!(
         tree("atna", Some("1")).contains("ihe-atna"),
         "atna names ihe-atna"
+    );
+    assert!(
+        !tree("witness", None).contains("ihe-atna"),
+        "the witness takes no audit transport"
     );
 }
