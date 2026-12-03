@@ -11,7 +11,10 @@ and this project adheres to
 
 ## [Unreleased]
 
-## [0.40.0]
+## [0.40.0] - 2026-12-03
+
+Both crates build on `fhir-types` 0.8. Products pin `=0.40.0` with their
+own move to `fhir-types` 0.8; no call changes.
 
 ### Changed
 
