@@ -32,6 +32,25 @@ On the branch `release/vX.Y.Z`:
    lock and the changelog section agree, and `scripts/checks/versions.sh`
    that the `docs/VERSIONS.md` row names the version.
 
+### After a breaking change
+
+A pull request that moves a public dependency to another compatibility
+line (`.claude/rules/crates-publishing.md`) already makes most of the cut,
+because three checks refuse it otherwise:
+
+- `scripts/checks/crate-version-guard.sh` wants the workspace version at
+  the next minor, the lock on it and a `## [X.Y.0]` section;
+- `scripts/checks/versions.sh` wants the `docs/VERSIONS.md` row to name
+  that version;
+- `scripts/checks/changelog-structure.sh` wants the section's compare link
+  and the `[Unreleased]` link to start from it.
+
+That pull request leaves its section undated. The release pull request then
+checks that the milestone is empty, dates the section and opens it with
+the release summary (step 3), and pins the `README.md` install lines
+(step 4). Steps 2 and 5 already hold. A moved dev-dependency changes no
+public line, so it moves no version.
+
 ## Security entries
 
 Two rules of Regulation (EU) 2024/2847 hold every Security section, and
