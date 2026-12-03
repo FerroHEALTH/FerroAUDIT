@@ -11,6 +11,18 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [0.40.0]
+
+### Changed
+
+- `ihe-atna` and `ehds-logging` build on `fhir-types` 0.8, whose changes
+  are a third subproperty level and `designation` on the
+  `CodeSystem/$lookup` contract, which neither crate reads. The
+  `AuditEvent`, `Bundle` and `OperationOutcome` types they take and hand
+  back are 0.8 types, so a product moves to `fhir-types` 0.8 with its pin
+  of `=0.40.0` and carries one copy of the FHIR model beside a terminology
+  client on 0.8 (#379).
+
 ## [0.39.0] - 2026-12-02
 
 A BALP record of an HTTP exchange answered with a `3xx` now carries the
@@ -1785,7 +1797,8 @@ FerroFED with its tests, and the repository setup. A product that used
   specification guard, CodeQL, Scorecard, Dependabot, and the release lane
   with crates.io Trusted Publishing.
 
-[Unreleased]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.39.0...HEAD
+[Unreleased]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.40.0...HEAD
+[0.40.0]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.39.0...v0.40.0
 [0.39.0]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.38.1...v0.39.0
 [0.38.1]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.38.0...v0.38.1
 [0.38.0]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.37.0...v0.38.0
