@@ -91,13 +91,14 @@ fn package_tree(package: &str, extra: &[&str]) -> BTreeSet<String> {
 }
 
 /// The family crates that carry the `ferro` prefix and are no product.
-// NOTE: Regulation (EU) 2025/327 Art 2(2)(n), (o); a shared redaction crate with no product,
-// interoperability or network surface is neither a product nor an interoperability component.
-const SHARED: &[&str] = &["ferrohealth-secret"];
+// NOTE: Regulation (EU) 2025/327 Art 2(2)(n), (o); a shared redaction or signature crate with no
+// product, interoperability or network surface is neither a product nor an interoperability
+// component.
+const SHARED: &[&str] = &["ferrohealth-secret", "ferrohealth-openpgp-pq"];
 
 #[test]
 fn no_feature_depends_on_an_interoperability_component_or_a_product() {
-    for feature in ["", "balp", "atna", "witness"] {
+    for feature in ["", "balp", "atna", "witness", "proof-rfc9980"] {
         let closure = tree(feature, None);
         for name in INTEROPERABILITY {
             assert!(
@@ -119,7 +120,10 @@ fn no_feature_depends_on_an_interoperability_component_or_a_product() {
 #[test]
 fn a_shared_family_crate_brings_no_product_with_it() {
     for shared in SHARED {
-        let closure = package_tree(shared, &[]);
+        // A crate the component takes only under a non-default feature reaches the workspace's
+        // default graph through its test edge alone; cargo tree resolves no dev-dependency of a
+        // crate outside the workspace, so the dev edges add only that way in.
+        let closure = package_tree(shared, &["--edges", "dev"]);
         let products: Vec<&String> = closure
             .iter()
             .filter(|name| name.starts_with("ferro") && name.as_str() != *shared)
@@ -154,5 +158,9 @@ fn only_balp_and_atna_add_the_audit_transport() {
     assert!(
         !tree("witness", None).contains("ihe-atna"),
         "the witness takes no audit transport"
+    );
+    assert!(
+        !tree("proof-rfc9980", None).contains("ihe-atna"),
+        "the witness's proof check takes no audit transport"
     );
 }

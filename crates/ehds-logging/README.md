@@ -68,6 +68,13 @@ what classifies it.
   synchronisation. `witness::http` answers the deposit and the fetch as
   a product's HTTP server writes them, and gives a client the path builders
   and a decoder into the same answer types.
+- `proof-rfc9980` (feature `proof-rfc9980`, which takes `witness`): a
+  proof check that holds a checkpoint only when its `proof` is an RFC 9980
+  ML-DSA-65+Ed25519 OpenPGP signature, over the RFC 8785 canonical form of
+  the checkpoint without `proof`, by a certificate of the set its system is
+  trusted with. A classical signature, a composite with a broken component
+  and a system with no certificates are refused. It verifies through
+  `ferrohealth-openpgp-pq`, so rPGP's types become part of the public API.
 
 The accessor carries how the recording system bound it to a party (the
 binding outcome, the party and its groups), the token's actor chain, the

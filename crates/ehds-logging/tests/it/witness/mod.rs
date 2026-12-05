@@ -8,6 +8,8 @@
 //! proof is synthetic.
 
 mod http;
+#[cfg(feature = "proof-rfc9980")]
+mod rfc9980;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::num::NonZeroUsize;
