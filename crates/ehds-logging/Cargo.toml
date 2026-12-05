@@ -38,7 +38,7 @@ schema = ["dep:schemars"]
 # The witness that holds a recording system's access-log checkpoints outside
 # it, append-only with the time it received each, and hands them to a
 # verifier: FerroEHR's draft ACCESS_LOG_CHECKPOINT through openehr-rm.
-witness = ["dep:openehr-rm", "dep:serde_json"]
+witness = ["dep:http", "dep:openehr-rm", "dep:serde_json", "dep:url"]
 
 # docs.rs documents the BALP rendering too (no specification governs this:
 # our own design).
@@ -47,13 +47,14 @@ all-features = true
 
 [dependencies]
 async-trait.workspace = true
+http = { workspace = true, optional = true }
 ihe-atna = { workspace = true, optional = true, features = ["balp"] }
 jiff.workspace = true
 openehr-rm = { workspace = true, optional = true, features = ["draft"] }
 schemars = { workspace = true, optional = true }
 secrecy.workspace = true
 serde.workspace = true
-serde_json = { workspace = true, optional = true }
+serde_json = { workspace = true, optional = true, features = ["raw_value"] }
 thiserror.workspace = true
 url = { workspace = true, optional = true }
 

@@ -36,7 +36,10 @@
 //!
 //! The product supplies the store ([`CheckpointStore`], insert-only), who
 //! may deposit for which system ([`Depositors`]) and the clock; the library
-//! links no HTTP server and no store.
+//! links no HTTP server and no store. [`http`] answers the deposit and the
+//! fetch as the product's server writes them.
+
+pub mod http;
 
 use std::fmt;
 use std::num::NonZeroUsize;

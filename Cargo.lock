@@ -814,6 +814,7 @@ dependencies = [
  "base64 0.23.1",
  "fhir-types",
  "flate2",
+ "http",
  "ihe-atna",
  "jiff",
  "jsonschema",

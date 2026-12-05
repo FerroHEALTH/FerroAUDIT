@@ -7,6 +7,8 @@
 //! the held checkpoints fetched in sequence order. Every system, digest and
 //! proof is synthetic.
 
+mod http;
+
 use std::collections::{BTreeMap, BTreeSet};
 use std::num::NonZeroUsize;
 use std::sync::{Arc, Mutex};
@@ -48,6 +50,9 @@ impl CheckpointStore for Memory {
         from: i64,
         limit: NonZeroUsize,
     ) -> Result<Vec<Held>, StoreError> {
+        if self.down {
+            return Err(StoreError("down".into()));
+        }
         let map = self.held.lock().unwrap();
         Ok(map
             .range((system.as_str().to_owned(), from)..)

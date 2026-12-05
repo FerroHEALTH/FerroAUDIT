@@ -543,8 +543,15 @@ natural person, the categories of the data, when, and where it came from
   clock synchronisation. Regulation (EU) 2025/327 names no integrity
   measure for the log, and GDPR Art 32(1)(b) is the legal ground. No
   specification governs a checkpoint witness, its admission, its
-  contradiction rule or its receipt time: our own design, by the
-  coordinator's decisions of 2026-12-03 on #238.
+  contradiction rule, its receipt time or its HTTP surface: our own design,
+  by the coordinator's decisions of 2026-12-03 on #238. `witness::http`
+  answers the deposit and the fetch as the product's server writes them,
+  with no HTTP server linked:
+  - deposit: `201` held, `200` already held, `409` for a contradiction
+    with the held checkpoint, `400`, `403` and `422` for the other
+    refusals, and `503` while the store cannot answer;
+  - fetch: a page by `system_id`, `from` and `_count`, at most 1000;
+  - each refusal as RFC 9457 problem details.
 
 The crate depends on no interoperability component and on nothing of the
 system that builds the records, so the logging component stays independent
