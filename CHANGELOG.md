@@ -11,7 +11,15 @@ and this project adheres to
 
 ## [Unreleased]
 
-## [0.41.0]
+## [0.41.0] - 2026-12-05
+
+The witness store names how long it stays unavailable, and a witness
+`503` carries it as `Retry-After`. `witness::http` also exports the client
+half of its contract. A product that implements `witness::CheckpointStore`
+builds its error with `StoreError::new(source)` or
+`StoreError::unavailable_for(source, wait)` where it built
+`StoreError(source)`. Products pin `=0.41.0`; nothing else they call
+changes.
 
 ### Changed
 
