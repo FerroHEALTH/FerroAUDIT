@@ -522,6 +522,29 @@ natural person, the categories of the data, when, and where it came from
   builds the register for one person's read. No specification governs how
   the hold reaches the trail: our own design, by the owner's ruling of
   2026-10-31.
+- `witness` (feature `witness`): a recording system's access-log
+  checkpoints, held outside it (#238). FerroEHR seals its access log in
+  signed `ACCESS_LOG_CHECKPOINT`s, its draft class that `openehr-rm`
+  generates behind `draft`. A removal of the newest records together with
+  their checkpoints shows only against a checkpoint held where the writer
+  cannot alter it. `Witness::deposit` parses one checkpoint as the JSON
+  FerroEHR publishes and checks its invariants. It admits the depositor
+  only for a `system_id` the product's `Depositors` allow, and holds the
+  checkpoint through the product's insert-only `CheckpointStore` with the
+  depositor, the bytes as received and the witness's own receipt time
+  (UTC). The same checkpoint again is already held. A different one at a
+  held `(system_id, sequence)` is a contradiction: it is refused, and the
+  held one stays. Every refusal is recorded through the store, the
+  contradicting bytes with it. `Witness::fetch` pages one system's held
+  checkpoints in sequence order for a verifier. The witness does not check
+  the proof: a held checkpoint says it was received from that depositor at
+  that time, which is not a verified signature. A product may add a
+  `ProofCheck`. The evidence of time is only as good as the deployment's
+  clock synchronisation. Regulation (EU) 2025/327 names no integrity
+  measure for the log, and GDPR Art 32(1)(b) is the legal ground. No
+  specification governs a checkpoint witness, its admission, its
+  contradiction rule or its receipt time: our own design, by the
+  coordinator's decisions of 2026-12-03 on #238.
 
 The crate depends on no interoperability component and on nothing of the
 system that builds the records, so the logging component stays independent

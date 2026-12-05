@@ -35,6 +35,10 @@ atna = ["balp", "ihe-atna/atna"]
 # a product that generates its configuration reference from the types its
 # configuration holds.
 schema = ["dep:schemars"]
+# The witness that holds a recording system's access-log checkpoints outside
+# it, append-only with the time it received each, and hands them to a
+# verifier: FerroEHR's draft ACCESS_LOG_CHECKPOINT through openehr-rm.
+witness = ["dep:openehr-rm", "dep:serde_json"]
 
 # docs.rs documents the BALP rendering too (no specification governs this:
 # our own design).
@@ -45,9 +49,11 @@ all-features = true
 async-trait.workspace = true
 ihe-atna = { workspace = true, optional = true, features = ["balp"] }
 jiff.workspace = true
+openehr-rm = { workspace = true, optional = true, features = ["draft"] }
 schemars = { workspace = true, optional = true }
 secrecy.workspace = true
 serde.workspace = true
+serde_json = { workspace = true, optional = true }
 thiserror.workspace = true
 url = { workspace = true, optional = true }
 
@@ -59,6 +65,8 @@ quick-xml.workspace = true
 # The archetype-id parser of FerroEHR, against which the map's ARCHETYPE_ID
 # check is tested, so the family reads the grammar one way.
 openehr-base.workspace = true
+# The checkpoint type the witness tests build their deposits against.
+openehr-rm = { workspace = true, features = ["draft"] }
 # The FHIR R4 resource types a literal reference in a written record is
 # held to.
 fhir-types = { workspace = true, features = ["r4-resources"] }

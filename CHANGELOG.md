@@ -11,6 +11,25 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Added
+
+- `ehds-logging` feature `witness`: it holds a recording system's
+  access-log checkpoints, FerroEHR's draft `ACCESS_LOG_CHECKPOINT` from
+  `openehr-rm` 0.6, outside that system (#238).
+  - `Witness::deposit` admits a depositor only for the system ids the
+    product's `Depositors` allow. It holds each checkpoint through the
+    product's insert-only `CheckpointStore`, with the bytes as received,
+    the depositor and the witness's own receipt time in UTC.
+  - The same checkpoint again is already held. A different one at a held
+    `(system_id, sequence)` is refused as a contradiction, and the held one
+    stays.
+  - Every refusal is recorded through the store, a contradiction with its
+    bytes.
+  - `Witness::fetch` pages one system's checkpoints in sequence order for a
+    verifier.
+  - The witness does not check the proof, so a held checkpoint is not a
+    verified signature. A product may add a `ProofCheck`.
+
 ## [0.40.0] - 2026-12-03
 
 Both crates build on `fhir-types` 0.8. Products pin `=0.40.0` with their

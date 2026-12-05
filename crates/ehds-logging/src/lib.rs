@@ -41,7 +41,10 @@
 //! - `balp` (feature `balp`): the record written as an IHE BALP `AuditEvent`
 //!   through `ihe-atna`, and the sink over an `ihe-atna` audit recorder;
 //! - `atna` (feature `atna`): the record written as a DICOM PS3.15 A.5 audit
-//!   message from the same exchange, for an ITI-20 syslog sender.
+//!   message from the same exchange, for an ITI-20 syslog sender;
+//! - `witness` (feature `witness`): a recording system's access-log
+//!   checkpoints held outside it, append-only with the time each was
+//!   received, refusing a contradiction, for a verifier.
 //!
 //! The crate depends on no interoperability component and on nothing of the
 //! system that builds the records, so the logging component stays independent
@@ -89,6 +92,8 @@ pub mod retention;
 pub mod sink;
 pub mod transformation;
 pub mod withheld;
+#[cfg(feature = "witness")]
+pub mod witness;
 
 // The Rust example of the repository's README compiles as a doctest of this
 // crate.

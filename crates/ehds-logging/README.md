@@ -57,6 +57,15 @@ what classifies it.
   (the word `none` or a non-empty list of categories) and
   `regulatory::Regulatory`, for a product that generates its configuration
   reference from the types its configuration holds.
+- `witness` (feature `witness`): a recording system's access-log
+  checkpoints (FerroEHR's draft `ACCESS_LOG_CHECKPOINT`) held outside it.
+  Each is held append-only, in a store the product supplies, with its
+  depositor and the time it was received. A different checkpoint at a held
+  position is refused, and every refusal is recorded. A verifier fetches
+  the held checkpoints in sequence order. A held checkpoint is not a
+  verified signature: the witness asserts only whom it received the
+  checkpoint from and when, by a clock as good as the deployment's
+  synchronisation.
 
 The accessor carries how the recording system bound it to a party (the
 binding outcome, the party and its groups), the token's actor chain, the

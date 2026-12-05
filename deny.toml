@@ -61,6 +61,14 @@ exceptions = [
   { allow = ["BUSL-1.1"], crate = "ferrohealth-server" },
   { allow = ["BUSL-1.1"], crate = "ferrohealth-health" },
   { allow = ["BUSL-1.1"], crate = "ferrohealth-telemetry" },
+  # openehr-term arrives transitively under openehr-rm, and reaches a product
+  # only through the optional `witness` feature of ehds-logging. Its Rust code
+  # is Apache-2.0; the CC-BY-SA-3.0 half covers only the official openEHR
+  # terminology data it redistributes verbatim from
+  # https://github.com/openEHR/specifications-TERM, unchanged and with
+  # attribution (NOTICE), and no first-party file derives from it. Scoped to
+  # that one crate by the owner's approval of 2026-12-05 (#238).
+  { allow = ["Apache-2.0", "CC-BY-SA-3.0"], crate = "openehr-term" },
 ]
 
 [bans]
