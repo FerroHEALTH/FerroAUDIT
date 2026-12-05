@@ -11,6 +11,15 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [0.40.1] - 2026-12-05
+
+`ehds-logging` gains the optional `witness` feature, which holds a
+recording system's access-log checkpoints outside it. Nothing a product
+already calls changes, so products move from `=0.40.0` to `=0.40.1`
+without code changes. The feature brings `openehr-rm` 0.6, whose
+`openehr-term` carries the openEHR terminology under CC-BY-SA-3.0
+(NOTICE).
+
 ### Added
 
 - `ehds-logging` feature `witness`: it holds a recording system's
@@ -1827,7 +1836,8 @@ FerroFED with its tests, and the repository setup. A product that used
   specification guard, CodeQL, Scorecard, Dependabot, and the release lane
   with crates.io Trusted Publishing.
 
-[Unreleased]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.40.0...HEAD
+[Unreleased]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.40.1...HEAD
+[0.40.1]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.40.0...v0.40.1
 [0.40.0]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.39.0...v0.40.0
 [0.39.0]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.38.1...v0.39.0
 [0.38.1]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.38.0...v0.38.1
