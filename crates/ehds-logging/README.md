@@ -65,7 +65,8 @@ what classifies it.
   the held checkpoints in sequence order. A held checkpoint is not a
   verified signature: the witness asserts only whom it received the
   checkpoint from and when, by a clock as good as the deployment's
-  synchronisation.
+  synchronisation. `witness::http` answers the deposit and the fetch as
+  a product's HTTP server writes them.
 
 The accessor carries how the recording system bound it to a party (the
 binding outcome, the party and its groups), the token's actor chain, the

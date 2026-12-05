@@ -29,6 +29,14 @@ and this project adheres to
     verifier.
   - The witness does not check the proof, so a held checkpoint is not a
     verified signature. A product may add a `ProofCheck`.
+  - `witness::http` gives the answers a product's server writes, with no
+    HTTP server linked. `deposit` answers `201` for a held checkpoint and
+    `200` for one already held, each with the checkpoint as received, its
+    depositor and its receipt time. A contradiction answers `409` with the
+    held checkpoint, as RFC 9457 problem details. Other refusals answer
+    `400`, `403` or `422`, and a store that cannot answer `503`. `fetch`
+    reads `system_id`, `from` and `_count` (at most 1000) and answers a page
+    with the sequence of the next page.
 
 ## [0.40.0] - 2026-12-03
 
