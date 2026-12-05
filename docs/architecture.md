@@ -453,9 +453,10 @@ uses the same rule. No specification governs this: our own design.
 | `atna` | `message`, `codes`, `syslog`, `repository`, `spool`, `forwarder`, `retry` | XML, timestamps, base64, rustls, tokio, tracing |
 | `recording` | `balp::recording` alone | tokio, thiserror |
 | `redact` | `redact::RedactedUrl`, `fhir_base` | url |
+| `retry-after` | `retry_after` | `http` (the header map), timestamps |
 | `balp` | `syslog`, `spool`, `balp` | `fhir-types` (`r4-resources`), serde_json, timestamps, base64, tokio, tracing |
 | `retrieve` | `retrieve` | `fhir-types` (`r4-resources`), `fhir-search`, timestamps, percent-encoding |
-| `feed` | `balp`, `feed`, `forwarder` and `retry` | `http` (the status type); no HTTP client |
+| `feed` | `balp`, `feed`, `forwarder`, `retry` and `retry_after` | `http` (the status type); no HTTP client |
 | `arr` | `atna`, `balp`, `retrieve` and `arr` | `http` (the status type); no HTTP server |
 
 `tests/it/features.rs` holds the boundary: `atna` compiles no FHIR model and

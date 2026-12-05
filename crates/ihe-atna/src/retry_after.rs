@@ -1,12 +1,36 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
 // SPDX-License-Identifier: BUSL-1.1
 
-//! The `Retry-After` field of a repository's answer (RFC 9110 §10.2.3): how
-//! long the repository asks a client to wait before its next request, as a
-//! number of seconds or as an HTTP-date (RFC 9110 §5.6.7).
+//! The `Retry-After` field of an HTTP answer (RFC 9110 §10.2.3): how long
+//! the server asks a client to wait before its next request, as a number of
+//! seconds or as an HTTP-date (RFC 9110 §5.6.7).
 //!
 //! A field that is absent, that is neither form, or whose wait is not in the
-//! future names no wait, and the forwarder's own backoff applies.
+//! future names no wait, and the client's own backoff applies. The FHIR
+//! Feed's forwarder reads its repository's answers through [`delay`], and a
+//! product's own HTTP client reads its answers through the same function.
+//!
+//! ```
+//! use std::time::Duration;
+//!
+//! use http::header::RETRY_AFTER;
+//! use http::{HeaderMap, HeaderValue};
+//! use ihe_atna::retry_after::delay;
+//! use jiff::Timestamp;
+//!
+//! let now: Timestamp = "2026-12-01T12:00:00Z".parse()?;
+//! let mut headers = HeaderMap::new();
+//!
+//! headers.insert(RETRY_AFTER, HeaderValue::from_static("120"));
+//! assert_eq!(Some(Duration::from_secs(120)), delay(&headers, now));
+//!
+//! headers.insert(RETRY_AFTER, HeaderValue::from_static("Tue, 01 Dec 2026 12:01:30 GMT"));
+//! assert_eq!(Some(Duration::from_secs(90)), delay(&headers, now));
+//!
+//! headers.insert(RETRY_AFTER, HeaderValue::from_static("soon"));
+//! assert_eq!(None, delay(&headers, now));
+//! # Ok::<(), jiff::Error>(())
+//! ```
 
 use std::time::Duration;
 
@@ -24,16 +48,26 @@ const RFC_850: &str = "%A, %d-%b-%y %H:%M:%S GMT";
 /// (RFC 9110 §5.6.7).
 const ASCTIME: &str = "%a %b %e %H:%M:%S %Y";
 
-/// The wait the `Retry-After` field of `headers` names, counted from `now`:
-/// `None` when the field is absent, is no `delay-seconds` and no
-/// HTTP-date, or names no wait past `now`.
-pub(crate) fn wait(headers: &HeaderMap, now: Timestamp) -> Option<Duration> {
+/// The wait the `Retry-After` field of `headers` names, counted from `now`.
+///
+/// The field is `delay-seconds` or an HTTP-date in any of the three forms a
+/// recipient must accept, IMF-fixdate, RFC 850 and asctime (RFC 9110
+/// §10.2.3, §5.6.7); a two-digit RFC 850 year more than 50 years after
+/// `now` is the most recent past year with the same last two digits. A
+/// `delay-seconds` past `u64` is [`u64::MAX`] seconds, which a caller holds
+/// to its own bound.
+///
+/// Returns `None` when the field is absent, is neither form, or names no
+/// wait past `now`. Pass the instant the answer arrived as `now`, so a date
+/// is read against the clock that received it. Never panics.
+#[must_use]
+pub fn delay(headers: &HeaderMap, now: Timestamp) -> Option<Duration> {
     // NOTE: RFC 9110 §10.2.3 has a client wait as the field asks; a field it cannot read asks
-    // nothing, so the forwarder's own backoff applies and no record waits on a broken value.
+    // nothing, so the client's own backoff applies and no request waits on a broken value.
     let value = headers.get(RETRY_AFTER)?.to_str().ok()?.trim();
     let wait = if !value.is_empty() && value.bytes().all(|byte| byte.is_ascii_digit()) {
         // NOTE: delay-seconds is 1*DIGIT (RFC 9110 §10.2.3); a number past u64 is a wait past
-        // any bound the forwarder holds it to.
+        // any bound the client holds it to.
         Duration::from_secs(value.parse().unwrap_or(u64::MAX))
     } else {
         Duration::try_from(http_date(value, now)?.duration_since(now)).ok()?
@@ -82,7 +116,7 @@ mod tests {
     use http::{HeaderMap, HeaderValue};
     use jiff::Timestamp;
 
-    use super::wait;
+    use super::delay;
 
     /// 2026-12-01T12:00:00Z.
     fn now() -> Timestamp {
@@ -92,7 +126,7 @@ mod tests {
     fn asked(value: &str) -> Option<Duration> {
         let mut headers = HeaderMap::new();
         headers.insert(RETRY_AFTER, HeaderValue::from_str(value).expect("a value"));
-        wait(&headers, now())
+        delay(&headers, now())
     }
 
     #[test]
@@ -157,6 +191,6 @@ mod tests {
         for value in ["", "soon", "-5", "1.5", "12 s", "Tue, 01 Dec 2026"] {
             assert_eq!(None, asked(value), "{value:?}");
         }
-        assert_eq!(None, wait(&HeaderMap::new(), now()), "no field");
+        assert_eq!(None, delay(&HeaderMap::new(), now()), "no field");
     }
 }

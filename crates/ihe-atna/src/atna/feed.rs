@@ -212,7 +212,7 @@ impl FeedAnswer {
     pub fn new(status: StatusCode, headers: &HeaderMap, body: Vec<u8>) -> Self {
         Self {
             status,
-            retry_after: super::retry_after::wait(headers, jiff::Timestamp::now()),
+            retry_after: crate::retry_after::delay(headers, jiff::Timestamp::now()),
             body,
         }
     }

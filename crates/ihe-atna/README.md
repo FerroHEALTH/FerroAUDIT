@@ -17,7 +17,10 @@ ITI-20's ATX: FHIR Feed, with a feature per layer.
 
 `recording` compiles `balp::recording` alone and `redact` compiles
 `redact::RedactedUrl` and `fhir_base` alone, for a profile crate that audits
-through its own model or logs URLs it does not audit.
+through its own model or logs URLs it does not audit. `retry-after`
+compiles `retry_after::delay` alone, the wait an HTTP answer's
+`Retry-After` field names (RFC 9110 §10.2.3), for a client that honours it
+on its own requests; `feed` enables it.
 
 Under `feed` the FHIR Feed sends through your implementation of
 `atna::feed::FeedClient`, written over your own HTTP client, which owns the

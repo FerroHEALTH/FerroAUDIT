@@ -19,7 +19,9 @@
 //! with or without a feature. Module `redact` is the `Debug` rendering of a
 //! value that may name a patient or carry a credential, and `fhir_base` the
 //! URL of an interaction under a FHIR base. Module `escape` (with `atna` or
-//! `balp`) is the escape every value of a written record goes through.
+//! `balp`) is the escape every value of a written record goes through, and
+//! `retry_after` (feature `retry-after`, which `feed` enables) reads the wait
+//! an HTTP answer's `Retry-After` field names, for any client.
 //!
 //! The syslog sender is shown in the docs of `atna::repository` and a BALP
 //! record sent over the FHIR Feed in those of `atna::feed`, each a compiled
@@ -46,6 +48,8 @@ pub mod fhir_base;
 pub mod redact;
 #[cfg(feature = "retrieve")]
 pub mod retrieve;
+#[cfg(feature = "retry-after")]
+pub mod retry_after;
 pub mod user;
 
 // The Rust example of this crate's README compiles as a doctest, with the
