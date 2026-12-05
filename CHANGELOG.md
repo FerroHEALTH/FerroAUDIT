@@ -11,6 +11,13 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [0.41.1] - 2026-12-05
+
+`ihe-atna` makes its `Retry-After` reader public as
+`retry_after::delay`, under the new feature `retry-after`, so a product's
+own HTTP client reads the field the way the FHIR Feed's forwarder does.
+Products pin `=0.41.1`; nothing they call changes.
+
 ### Added
 
 - `ihe_atna::retry_after::delay` (feature `retry-after`, which `feed`
@@ -1882,7 +1889,8 @@ FerroFED with its tests, and the repository setup. A product that used
   specification guard, CodeQL, Scorecard, Dependabot, and the release lane
   with crates.io Trusted Publishing.
 
-[Unreleased]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.41.0...HEAD
+[Unreleased]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.41.1...HEAD
+[0.41.1]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.41.0...v0.41.1
 [0.41.0]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.40.1...v0.41.0
 [0.40.1]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.40.0...v0.40.1
 [0.40.0]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.39.0...v0.40.0
