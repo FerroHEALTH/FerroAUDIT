@@ -10,3 +10,10 @@ becomes available under the Apache License, Version 2.0 on its Change Date.
 The specifications this software implements are published by their own bodies
 under their own terms, and vendored material keeps its upstream terms, recorded
 beside it.
+
+The optional `witness` feature of ehds-logging depends on the openehr-term
+crate, which redistributes the openEHR Support Terminology (TERM 3.1.0) as
+published by openEHR at https://github.com/openEHR/specifications-TERM, under
+the Creative Commons Attribution-ShareAlike 3.0 Unported licence
+(https://creativecommons.org/licenses/by-sa/3.0/), unchanged; its code is under
+the Apache License, Version 2.0.
