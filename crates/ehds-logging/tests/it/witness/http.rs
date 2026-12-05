@@ -4,9 +4,11 @@
 //! The witness's HTTP surface: each deposit outcome answered with its
 //! status and body, and the fetch's query read, paged and refused.
 
-use ehds_logging::witness::Depositor;
+use std::time::Duration;
+
 use ehds_logging::witness::http::{JSON, MAX_COUNT, PROBLEM, deposit, fetch};
-use http::StatusCode;
+use ehds_logging::witness::{Depositor, StoreError};
+use http::{HeaderValue, StatusCode};
 use serde::Deserialize;
 
 use super::{Memory, SYSTEM, cdr, checkpoint, witness};
@@ -123,6 +125,58 @@ async fn a_store_that_cannot_answer_is_a_503() {
     let fetched = fetch(&witness, "system_id=cdr.example.org").await;
     assert_eq!(fetched.status, StatusCode::SERVICE_UNAVAILABLE);
     assert_eq!(fetched.content_type, PROBLEM);
+}
+
+#[tokio::test]
+async fn a_store_that_names_its_wait_sends_retry_after_rounded_up() {
+    let witness = witness(Memory {
+        down: true,
+        wait: Some(Duration::from_millis(2500)),
+        ..Memory::default()
+    });
+    let deposited = deposit(&witness, &cdr(), &checkpoint(SYSTEM, 1, "aa11")).await;
+    assert_eq!(deposited.status, StatusCode::SERVICE_UNAVAILABLE);
+    assert_eq!(deposited.retry_after, Some(Duration::from_millis(2500)));
+    assert_eq!(
+        deposited.retry_after_value(),
+        Some(HeaderValue::from(3_u64))
+    );
+    let fetched = fetch(&witness, "system_id=cdr.example.org").await;
+    assert_eq!(fetched.status, StatusCode::SERVICE_UNAVAILABLE);
+    assert_eq!(fetched.retry_after_value(), Some(HeaderValue::from(3_u64)));
+}
+
+#[tokio::test]
+async fn a_store_that_names_no_wait_sends_no_retry_after() {
+    let witness = witness(Memory {
+        down: true,
+        ..Memory::default()
+    });
+    let deposited = deposit(&witness, &cdr(), &checkpoint(SYSTEM, 1, "aa11")).await;
+    assert_eq!(deposited.status, StatusCode::SERVICE_UNAVAILABLE);
+    assert_eq!(deposited.retry_after_value(), None);
+    let fetched = fetch(&witness, "system_id=cdr.example.org").await;
+    assert_eq!(fetched.retry_after_value(), None);
+}
+
+#[tokio::test]
+async fn only_a_503_carries_a_wait() {
+    let witness = witness(Memory::default());
+    let held = deposit(&witness, &cdr(), &checkpoint(SYSTEM, 1, "aa11")).await;
+    assert_eq!(held.status, StatusCode::CREATED);
+    assert_eq!(held.retry_after, None);
+    let refused = deposit(&witness, &cdr(), b"{").await;
+    assert_eq!(refused.retry_after, None);
+}
+
+#[test]
+fn a_store_error_keeps_its_wait() {
+    let wait = Duration::from_secs(30);
+    assert_eq!(
+        StoreError::unavailable_for("busy", wait).retry_after(),
+        Some(wait)
+    );
+    assert_eq!(StoreError::new("busy").retry_after(), None);
 }
 
 #[tokio::test]

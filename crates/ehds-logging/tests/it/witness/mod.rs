@@ -27,13 +27,24 @@ struct Memory {
     held: Mutex<BTreeMap<(String, i64), Held>>,
     refusals: Mutex<Vec<Refusal>>,
     down: bool,
+    wait: Option<std::time::Duration>,
+}
+
+impl Memory {
+    /// The failure of a store that is down, with its wait when it names one.
+    fn failure(&self) -> StoreError {
+        match self.wait {
+            Some(wait) => StoreError::unavailable_for("down", wait),
+            None => StoreError::new("down"),
+        }
+    }
 }
 
 #[async_trait::async_trait]
 impl CheckpointStore for Memory {
     async fn hold(&self, held: &Held) -> Result<Holding, StoreError> {
         if self.down {
-            return Err(StoreError("down".into()));
+            return Err(self.failure());
         }
         let mut map = self.held.lock().unwrap();
         let key = (held.system_id().as_str().to_owned(), held.sequence());
@@ -51,7 +62,7 @@ impl CheckpointStore for Memory {
         limit: NonZeroUsize,
     ) -> Result<Vec<Held>, StoreError> {
         if self.down {
-            return Err(StoreError("down".into()));
+            return Err(self.failure());
         }
         let map = self.held.lock().unwrap();
         Ok(map
@@ -64,7 +75,7 @@ impl CheckpointStore for Memory {
 
     async fn refused(&self, refusal: &Refusal) -> Result<(), StoreError> {
         if self.down {
-            return Err(StoreError("down".into()));
+            return Err(self.failure());
         }
         self.refusals.lock().unwrap().push(refusal.clone());
         Ok(())
