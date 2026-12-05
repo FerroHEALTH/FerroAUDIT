@@ -23,6 +23,12 @@ and this project adheres to
   checkpoint and a system with no certificates are refused with a typed
   `Rfc9980Refusal`. It verifies through `ferrohealth-openpgp-pq` 0.1, so
   rPGP's types are part of the public API under that feature (#404).
+- `security/vex/rust-advisories.openvex.json`: the OpenVEX statements for
+  the three RustSec advisories rPGP's graph carries under `proof-rfc9980`
+  (RUSTSEC-2023-0071 in `rsa`, RUSTSEC-2026-0387 in `crypto-bigint` and
+  RUSTSEC-2026-0620 in `curve25519-dalek`), each `not_affected` because
+  that feature only verifies RFC 9980 signatures, in `aws-lc-rs`, and
+  refuses every other algorithm before it is used (#415).
 
 ## [0.43.0] - 2026-12-05
 

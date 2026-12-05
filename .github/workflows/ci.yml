@@ -135,6 +135,14 @@ jobs:
         run: |
           bash scripts/checks/post-quantum.sh --self-test
           bash scripts/checks/post-quantum.sh --check
+      # The published Rust advisory VEX is exactly what deny.toml and
+      # security/vex/rust-advisories.toml generate. No specification governs
+      # the gate: our own design.
+      - name: Every accepted advisory has a published VEX justification
+        if: ${{ !cancelled() }}
+        run: |
+          bash scripts/checks/vex-advisories.sh --self-test
+          bash scripts/checks/vex-advisories.sh
       # Every TODO(#N) names an open issue.
       - name: Every pending-work pointer names an open issue
         if: ${{ !cancelled() }}
@@ -260,6 +268,13 @@ jobs:
       - name: No exception for an advisory that no longer fires
         if: ${{ !cancelled() }}
         run: bash scripts/checks/advisory-exceptions.sh
+      # A VEX statement whose argument names the wrong dependency path reads
+      # as true; this compares each path with the graph cargo resolves.
+      - name: Every VEX statement names the real dependency path
+        if: ${{ !cancelled() }}
+        run: |
+          bash scripts/checks/vex-reachability.sh --self-test
+          bash scripts/checks/vex-reachability.sh
 
   test:
     name: nextest (each feature set)
