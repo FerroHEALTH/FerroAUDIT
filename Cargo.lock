@@ -808,7 +808,7 @@ checksum = "d0881ea181b1df73ff77ffaaf9c7544ecc11e82fba9b5f27b262a3c73a332555"
 
 [[package]]
 name = "ehds-logging"
-version = "0.41.1"
+version = "0.42.0"
 dependencies = [
  "async-trait",
  "base64 0.23.1",
@@ -1516,7 +1516,7 @@ dependencies = [
 
 [[package]]
 name = "ihe-atna"
-version = "0.41.1"
+version = "0.42.0"
 dependencies = [
  "async-trait",
  "base64 0.23.1",
@@ -1989,9 +1989,9 @@ checksum = "d6790f58c7ff633d8771f42965289203411a5e5c68388703c06e14f24770b41e"
 
 [[package]]
 name = "openehr-base"
-version = "0.6.1"
+version = "0.8.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a27af38625eecfdbef34e4605b4d5fd4454173a662810c62db3531a5899d6959"
+checksum = "bb104eb057606de1215d6b272ef108a7ab138f61837fc0be4f313a95099a4841"
 dependencies = [
  "serde",
  "serde_json",
@@ -2001,12 +2001,11 @@ dependencies = [
 
 [[package]]
 name = "openehr-rm"
-version = "0.6.1"
+version = "0.8.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4c081b71fd6552f453ccdfee811daa77c41a2fae047ccbe5bf8cd1f48b9ddafa"
+checksum = "a44d3523d1ed77666d76c49ad2ea2642c5ddf20bb04719e8b95a568deb7ba236"
 dependencies = [
  "openehr-base",
- "openehr-term",
  "rust_decimal",
  "ryu-js",
  "serde",
@@ -2014,18 +2013,6 @@ dependencies = [
  "serde_path_to_error",
  "thiserror",
  "uuid",
-]
-
-[[package]]
-name = "openehr-term"
-version = "0.6.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fc7394657cdf22fc68095fbad386dd5757c4a74f5978994858ec43c3b354eb65"
-dependencies = [
- "openehr-base",
- "roxmltree",
- "serde",
- "thiserror",
 ]
 
 [[package]]
@@ -2131,7 +2118,7 @@ checksum = "9b4f627cb1b25917193a259e49bdad08f671f8d9708acfd5fe0a8c1455d87220"
 
 [[package]]
 name = "perf-arr"
-version = "0.41.1"
+version = "0.42.0"
 dependencies = [
  "async-trait",
  "axum",
@@ -2573,15 +2560,6 @@ dependencies = [
  "libc",
  "untrusted 0.9.0",
  "windows-sys 0.52.0",
-]
-
-[[package]]
-name = "roxmltree"
-version = "0.21.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9da7f59328b09405b181fee1018925fad50f157afb43c0c0f5c522c256dd5907"
-dependencies = [
- "memchr",
 ]
 
 [[package]]

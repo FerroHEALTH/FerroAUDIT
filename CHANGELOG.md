@@ -11,6 +11,19 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [0.42.0]
+
+### Changed
+
+- Breaking: `ehds-logging` builds on the openEHR model crates 0.8
+  (`openehr-rm` and `openehr-base`, from 0.6), the line FerroEHR builds
+  with, so a product that links both has one copy of the openEHR model.
+  The witness (feature `witness`) takes and returns `AccessLogCheckpoint`
+  of `openehr-rm` 0.8, so a product that builds a checkpoint for it moves
+  its own `openehr-rm` to 0.8 with `draft` on. `openehr-rm`'s
+  `terminology` feature stays off, so `openehr-term` is no longer linked
+  (#407).
+
 ## [0.41.1] - 2026-12-05
 
 `ihe-atna` makes its `Retry-After` reader public as
@@ -1889,7 +1902,8 @@ FerroFED with its tests, and the repository setup. A product that used
   specification guard, CodeQL, Scorecard, Dependabot, and the release lane
   with crates.io Trusted Publishing.
 
-[Unreleased]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.41.1...HEAD
+[Unreleased]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.42.0...HEAD
+[0.42.0]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.41.1...v0.42.0
 [0.41.1]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.41.0...v0.41.1
 [0.41.0]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.40.1...v0.41.0
 [0.40.1]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.40.0...v0.40.1
