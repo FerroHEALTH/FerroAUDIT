@@ -6,9 +6,14 @@
 //! HTTP server writes them.
 //!
 //! The library links no HTTP server: the product mounts [`deposit`] on
-//! `POST {base}/access-log-checkpoints` behind the authentication that names
-//! the [`Depositor`] (IUA or mutual TLS), and [`fetch`] on
-//! `GET {base}/access-log-checkpoints` behind the access it gives verifiers.
+//! `POST {base}/`[`PATH`] behind the authentication that names the
+//! [`Depositor`] (IUA or mutual TLS), and [`fetch`] on `GET {base}/`[`PATH`]
+//! behind the access it gives verifiers.
+//!
+//! A client, a depositor or a verifier, builds its request with
+//! [`deposit_path`] and [`fetch_path`] and reads the answer with
+//! [`read_deposit`] and [`read_page`] into the types the server writes:
+//! [`HeldCheckpoint`], [`Page`] and [`Problem`].
 //! A refusal is answered as RFC 9457 problem details, and a `503` carries
 //! the store's expected wait as `Retry-After` (RFC 9110 §10.2.3) when the
 //! store names one. No specification governs this surface: our own design.
@@ -17,10 +22,36 @@ use std::num::NonZeroUsize;
 use std::time::Duration;
 
 use http::{HeaderValue, StatusCode};
-use serde::Serialize;
+use jiff::Timestamp;
+use openehr_rm::draft::access_log::access_log::access_log_checkpoint::AccessLogCheckpoint;
+use serde::{Deserialize, Serialize};
 use serde_json::value::RawValue;
 
 use super::{CheckpointStore, DepositError, Deposited, Depositor, Held, SystemId, Witness};
+
+/// The path of the witness's resource below the product's base: the deposit
+/// is a `POST` to it and the fetch a `GET` of it.
+pub const PATH: &str = "access-log-checkpoints";
+
+/// The deposit URL path below `base`, such as `/audit` or
+/// `https://witness.example.org/audit`: `{base}/`[`PATH`].
+#[must_use]
+pub fn deposit_path(base: &str) -> String {
+    format!("{}/{PATH}", base.trim_end_matches('/'))
+}
+
+/// The fetch URL path and query below `base` for the held checkpoints of
+/// `system` from sequence `from` on, at most `count` of them, each value
+/// percent-encoded.
+#[must_use]
+pub fn fetch_path(base: &str, system: &SystemId, from: i64, count: NonZeroUsize) -> String {
+    let query = url::form_urlencoded::Serializer::new(String::new())
+        .append_pair("system_id", system.as_str())
+        .append_pair("from", &from.to_string())
+        .append_pair("_count", &count.to_string())
+        .finish();
+    format!("{}?{query}", deposit_path(base))
+}
 
 /// The media type of a held checkpoint and of a page of them.
 pub const JSON: &str = "application/json";
@@ -65,34 +96,176 @@ impl Answer {
     }
 }
 
-/// A held checkpoint as the surface writes it.
-#[derive(Serialize)]
-struct HeldView<'a> {
-    system_id: &'a str,
-    sequence: i64,
-    depositor: &'a str,
-    received: String,
-    checkpoint: &'a RawValue,
+/// A held checkpoint on the wire: the answer of a `201` or `200` deposit, an
+/// entry of a [`Page`], and the `held` member of a contradiction's
+/// [`Problem`].
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct HeldCheckpoint {
+    /// The system the checkpoint seals.
+    pub system_id: String,
+    /// The number of the last record it covers.
+    pub sequence: i64,
+    /// Whom the witness received it from.
+    pub depositor: String,
+    /// When the witness received it, by its own clock, in UTC.
+    pub received: Timestamp,
+    /// The checkpoint, the JSON exactly as the witness received it.
+    pub checkpoint: Box<RawValue>,
 }
 
-/// A page of held checkpoints.
-#[derive(Serialize)]
-struct Page<'a> {
-    system_id: &'a str,
-    checkpoints: Vec<HeldView<'a>>,
-    next: Option<i64>,
+impl HeldCheckpoint {
+    /// The wire form of `held`.
+    ///
+    /// # Errors
+    ///
+    /// A [`serde_json::Error`] when the held JSON is not JSON, which a store
+    /// that holds only what the witness gave it never causes.
+    pub fn of(held: &Held) -> Result<Self, serde_json::Error> {
+        Ok(Self {
+            system_id: held.checkpoint().system_id.clone(),
+            sequence: held.sequence(),
+            depositor: held.depositor().as_str().to_owned(),
+            received: held.received(),
+            checkpoint: RawValue::from_string(held.json().to_owned())?,
+        })
+    }
+
+    /// The checkpoint, read as an `ACCESS_LOG_CHECKPOINT`, for a verifier.
+    ///
+    /// # Errors
+    ///
+    /// A [`serde_json::Error`] when it is not one.
+    pub fn read_checkpoint(&self) -> Result<AccessLogCheckpoint, serde_json::Error> {
+        serde_json::from_str(self.checkpoint.get())
+    }
 }
 
-/// A refusal (RFC 9457 §3.1), with the held checkpoint of a contradiction.
-#[derive(Serialize)]
-struct Problem<'a> {
+impl PartialEq for HeldCheckpoint {
+    fn eq(&self, other: &Self) -> bool {
+        self.system_id == other.system_id
+            && self.sequence == other.sequence
+            && self.depositor == other.depositor
+            && self.received == other.received
+            && self.checkpoint.get() == other.checkpoint.get()
+    }
+}
+
+/// A page of held checkpoints, the answer of a fetch.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Page {
+    /// The system the checkpoints seal.
+    pub system_id: String,
+    /// The held checkpoints, in sequence order.
+    pub checkpoints: Vec<HeldCheckpoint>,
+    /// The sequence the next page starts from, when this page is full.
+    pub next: Option<i64>,
+}
+
+/// A refusal as RFC 9457 §3.1 problem details, with the held checkpoint of a
+/// contradiction as the extension member `held` (§3.2).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Problem {
+    /// The problem type: `about:blank`, so the title is the status phrase
+    /// (§4.2.1).
     #[serde(rename = "type")]
-    kind: &'static str,
-    title: &'static str,
-    status: u16,
-    detail: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    held: Option<HeldView<'a>>,
+    pub kind: String,
+    /// The status phrase.
+    pub title: String,
+    /// The HTTP status.
+    pub status: u16,
+    /// What was refused, and why.
+    pub detail: String,
+    /// The checkpoint held at the position a `409` deposit contradicts.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub held: Option<HeldCheckpoint>,
+}
+
+/// What a deposit came to, as a client reads the answer.
+#[derive(Debug, Clone, PartialEq)]
+pub enum DepositAnswer {
+    /// `201`: the checkpoint is now held.
+    Held(HeldCheckpoint),
+    /// `200`: the same checkpoint was already held.
+    AlreadyHeld(HeldCheckpoint),
+}
+
+/// Why a client's request to the witness did not succeed, as it reads the
+/// answer.
+#[derive(Debug, thiserror::Error)]
+pub enum WitnessRefusal {
+    /// `409`: another checkpoint is held at the deposit's position.
+    #[error("the witness holds another checkpoint at that position: {}", .0.detail)]
+    Contradiction(Box<Problem>),
+    /// `400`, `403` or `422`: the witness refused the request.
+    #[error("the witness refused the request ({}): {}", .0.status, .0.detail)]
+    Refused(Box<Problem>),
+    /// `503`: the witness's store cannot answer now; the client retries
+    /// after the answer's `Retry-After`.
+    #[error("the witness is unavailable: {}", .0.detail)]
+    Unavailable(Box<Problem>),
+    /// A status the witness never answers this request with.
+    #[error("the witness answered the unexpected status {status}")]
+    Unexpected {
+        /// The status.
+        status: StatusCode,
+    },
+    /// A body that does not read as the answer its status names.
+    #[error("the witness's {status} answer does not read as its contract says")]
+    Unreadable {
+        /// The status.
+        status: StatusCode,
+        /// Why.
+        #[source]
+        source: serde_json::Error,
+    },
+}
+
+/// Reads the answer to a deposit: its `status` and `body`.
+///
+/// # Errors
+///
+/// The [`WitnessRefusal`] the answer is.
+pub fn read_deposit(status: StatusCode, body: &[u8]) -> Result<DepositAnswer, WitnessRefusal> {
+    match status {
+        StatusCode::CREATED => decode(status, body).map(DepositAnswer::Held),
+        StatusCode::OK => decode(status, body).map(DepositAnswer::AlreadyHeld),
+        _ => Err(refused(status, body)),
+    }
+}
+
+/// Reads the answer to a fetch: its `status` and `body`.
+///
+/// # Errors
+///
+/// The [`WitnessRefusal`] the answer is.
+pub fn read_page(status: StatusCode, body: &[u8]) -> Result<Page, WitnessRefusal> {
+    if status == StatusCode::OK {
+        decode(status, body)
+    } else {
+        Err(refused(status, body))
+    }
+}
+
+fn decode<T: for<'de> Deserialize<'de>>(
+    status: StatusCode,
+    body: &[u8],
+) -> Result<T, WitnessRefusal> {
+    serde_json::from_slice(body).map_err(|source| WitnessRefusal::Unreadable { status, source })
+}
+
+fn refused(status: StatusCode, body: &[u8]) -> WitnessRefusal {
+    let wrap: fn(Box<Problem>) -> WitnessRefusal = match status {
+        StatusCode::CONFLICT => WitnessRefusal::Contradiction,
+        StatusCode::BAD_REQUEST | StatusCode::FORBIDDEN | StatusCode::UNPROCESSABLE_ENTITY => {
+            WitnessRefusal::Refused
+        }
+        StatusCode::SERVICE_UNAVAILABLE => WitnessRefusal::Unavailable,
+        _ => return WitnessRefusal::Unexpected { status },
+    };
+    match decode::<Problem>(status, body) {
+        Ok(problem) => wrap(Box::new(problem)),
+        Err(unreadable) => unreadable,
+    }
 }
 
 /// Answers the deposit of `body`, the JSON of one checkpoint `depositor`
@@ -188,22 +361,8 @@ impl Query {
     }
 }
 
-fn view(held: &Held) -> Result<HeldView<'_>, serde_json::Error> {
-    Ok(HeldView {
-        system_id: &held.checkpoint().system_id,
-        sequence: held.sequence(),
-        depositor: held.depositor().as_str(),
-        received: held.received().to_string(),
-        checkpoint: raw(held.json())?,
-    })
-}
-
-fn raw(json: &str) -> Result<&RawValue, serde_json::Error> {
-    serde_json::from_str(json)
-}
-
 fn held_answer(status: StatusCode, held: &Held) -> Answer {
-    match view(held).and_then(|view| serde_json::to_vec(&view)) {
+    match HeldCheckpoint::of(held).and_then(|view| serde_json::to_vec(&view)) {
         Ok(body) => Answer {
             status,
             content_type: JSON,
@@ -215,7 +374,7 @@ fn held_answer(status: StatusCode, held: &Held) -> Answer {
 }
 
 fn page(query: &Query, held: &[Held]) -> Answer {
-    let views: Result<Vec<_>, _> = held.iter().map(view).collect();
+    let views: Result<Vec<_>, _> = held.iter().map(HeldCheckpoint::of).collect();
     let next = if held.len() == query.count.get() {
         held.last().and_then(|last| last.sequence().checked_add(1))
     } else {
@@ -223,7 +382,7 @@ fn page(query: &Query, held: &[Held]) -> Answer {
     };
     let written = views.and_then(|checkpoints| {
         serde_json::to_vec(&Page {
-            system_id: query.system.as_str(),
+            system_id: query.system.as_str().to_owned(),
             checkpoints,
             next,
         })
@@ -257,7 +416,7 @@ fn refusal(error: &DepositError) -> Answer {
         DepositError::NotPermitted { .. } => {
             problem(StatusCode::FORBIDDEN, "Forbidden", detail, None)
         }
-        DepositError::Contradiction { held } => match view(held) {
+        DepositError::Contradiction { held } => match HeldCheckpoint::of(held) {
             Ok(view) => problem(StatusCode::CONFLICT, "Conflict", detail, Some(view)),
             Err(_) => unwritable(),
         },
@@ -283,11 +442,11 @@ fn problem(
     status: StatusCode,
     title: &'static str,
     detail: String,
-    held: Option<HeldView<'_>>,
+    held: Option<HeldCheckpoint>,
 ) -> Answer {
     let written = serde_json::to_vec(&Problem {
-        kind: "about:blank",
-        title,
+        kind: "about:blank".to_owned(),
+        title: title.to_owned(),
         status: status.as_u16(),
         detail,
         held,

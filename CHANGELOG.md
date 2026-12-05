@@ -28,6 +28,17 @@ and this project adheres to
   `Answer::retry_after_value` gives it as the `Retry-After` field in whole
   seconds, rounded up (RFC 9110 §10.2.3). A store that names no wait sends
   no field (#395).
+- The client half of the witness's HTTP contract, in `witness::http`, so a
+  depositor or a verifier uses the server's own types (#397):
+  - `PATH`, `deposit_path` and `fetch_path`, which percent-encodes the
+    query;
+  - `HeldCheckpoint`, `Page` and `Problem`, the answers the server writes,
+    now public, `Serialize` and `Deserialize`. `HeldCheckpoint` keeps the
+    checkpoint as received and reads it with `read_checkpoint`;
+  - `read_deposit` and `read_page`, which turn a status and a body into
+    `DepositAnswer::Held` or `AlreadyHeld`, a `Page`, or a
+    `WitnessRefusal`: a contradiction with the held checkpoint, a refusal,
+    an unavailable store, an unexpected status, or an unreadable body.
 
 ## [0.40.1] - 2026-12-05
 
