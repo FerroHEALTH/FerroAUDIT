@@ -9,12 +9,14 @@
 //! `POST {base}/access-log-checkpoints` behind the authentication that names
 //! the [`Depositor`] (IUA or mutual TLS), and [`fetch`] on
 //! `GET {base}/access-log-checkpoints` behind the access it gives verifiers.
-//! A refusal is answered as RFC 9457 problem details. No specification
-//! governs this surface: our own design.
+//! A refusal is answered as RFC 9457 problem details, and a `503` carries
+//! the store's expected wait as `Retry-After` (RFC 9110 §10.2.3) when the
+//! store names one. No specification governs this surface: our own design.
 
 use std::num::NonZeroUsize;
+use std::time::Duration;
 
-use http::StatusCode;
+use http::{HeaderValue, StatusCode};
 use serde::Serialize;
 use serde_json::value::RawValue;
 
@@ -41,6 +43,26 @@ pub struct Answer {
     pub content_type: &'static str,
     /// The body.
     pub body: Vec<u8>,
+    /// The wait a `503` asks of its client, the store's
+    /// [`StoreError::retry_after`](super::StoreError::retry_after); `None` on
+    /// every other answer and when the store named no wait. The product's
+    /// server writes it as the `Retry-After` field
+    /// [`Answer::retry_after_value`] gives.
+    pub retry_after: Option<Duration>,
+}
+
+impl Answer {
+    /// The `Retry-After` field value of [`Answer::retry_after`]: its
+    /// `delay-seconds`, whole seconds rounded up so the client never comes
+    /// back early (RFC 9110 §10.2.3).
+    #[must_use]
+    pub fn retry_after_value(&self) -> Option<HeaderValue> {
+        let wait = self.retry_after?;
+        let seconds = wait
+            .as_secs()
+            .saturating_add(u64::from(wait.subsec_nanos() > 0));
+        Some(HeaderValue::from(seconds))
+    }
 }
 
 /// A held checkpoint as the surface writes it.
@@ -111,12 +133,7 @@ pub async fn fetch<S: CheckpointStore>(witness: &Witness<S>, query: &str) -> Ans
         .await
     {
         Ok(held) => page(&parsed, &held),
-        Err(_) => problem(
-            StatusCode::SERVICE_UNAVAILABLE,
-            "Service Unavailable",
-            "the checkpoint store cannot answer".to_owned(),
-            None,
-        ),
+        Err(error) => unavailable(&error, error.to_string()),
     }
 }
 
@@ -191,6 +208,7 @@ fn held_answer(status: StatusCode, held: &Held) -> Answer {
             status,
             content_type: JSON,
             body,
+            retry_after: None,
         },
         Err(_) => unwritable(),
     }
@@ -215,6 +233,7 @@ fn page(query: &Query, held: &[Held]) -> Answer {
             status: StatusCode::OK,
             content_type: JSON,
             body,
+            retry_after: None,
         },
         Err(_) => unwritable(),
     }
@@ -242,13 +261,22 @@ fn refusal(error: &DepositError) -> Answer {
             Ok(view) => problem(StatusCode::CONFLICT, "Conflict", detail, Some(view)),
             Err(_) => unwritable(),
         },
-        DepositError::Store(_) => problem(
-            StatusCode::SERVICE_UNAVAILABLE,
-            "Service Unavailable",
-            detail,
-            None,
-        ),
+        DepositError::Store(store) => unavailable(store, detail),
     }
+}
+
+/// The `503` of a store that cannot answer, with the wait it names.
+fn unavailable(store: &super::StoreError, detail: String) -> Answer {
+    let mut answer = problem(
+        StatusCode::SERVICE_UNAVAILABLE,
+        "Service Unavailable",
+        detail,
+        None,
+    );
+    if answer.status == StatusCode::SERVICE_UNAVAILABLE {
+        answer.retry_after = store.retry_after();
+    }
+    answer
 }
 
 fn problem(
@@ -269,6 +297,7 @@ fn problem(
             status,
             content_type: PROBLEM,
             body,
+            retry_after: None,
         },
         Err(_) => unwritable(),
     }
@@ -281,5 +310,6 @@ fn unwritable() -> Answer {
         status: StatusCode::INTERNAL_SERVER_ERROR,
         content_type: PROBLEM,
         body: br#"{"type":"about:blank","title":"Internal Server Error","status":500}"#.to_vec(),
+        retry_after: None,
     }
 }

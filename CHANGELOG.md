@@ -11,6 +11,24 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [0.41.0]
+
+### Changed
+
+- Breaking: the witness `StoreError` of `ehds-logging` (feature `witness`)
+  carries an optional wait. It is built with `StoreError::new(source)`, or
+  with `StoreError::unavailable_for(source, wait)` when the store knows how
+  long it stays unavailable, and `retry_after()` reads the wait. It was the
+  tuple struct `StoreError(source)`, so a store builds it with `new` instead
+  (#395).
+
+### Added
+
+- `witness::http::Answer` carries the wait of a `503` in `retry_after`, and
+  `Answer::retry_after_value` gives it as the `Retry-After` field in whole
+  seconds, rounded up (RFC 9110 §10.2.3). A store that names no wait sends
+  no field (#395).
+
 ## [0.40.1] - 2026-12-05
 
 `ehds-logging` gains the optional `witness` feature, which holds a
@@ -1836,7 +1854,8 @@ FerroFED with its tests, and the repository setup. A product that used
   specification guard, CodeQL, Scorecard, Dependabot, and the release lane
   with crates.io Trusted Publishing.
 
-[Unreleased]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.40.1...HEAD
+[Unreleased]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.41.0...HEAD
+[0.41.0]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.40.1...v0.41.0
 [0.40.1]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.40.0...v0.40.1
 [0.40.0]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.39.0...v0.40.0
 [0.39.0]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.38.1...v0.39.0

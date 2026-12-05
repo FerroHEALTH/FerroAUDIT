@@ -44,6 +44,7 @@ pub mod http;
 use std::fmt;
 use std::num::NonZeroUsize;
 use std::sync::Arc;
+use std::time::Duration;
 
 use jiff::Timestamp;
 use openehr_rm::draft::access_log::access_log::access_log_checkpoint::AccessLogCheckpoint;
@@ -263,10 +264,49 @@ pub trait CheckpointStore: Send + Sync {
     async fn refused(&self, refusal: &Refusal) -> Result<(), StoreError>;
 }
 
-/// Why a store could not answer.
+/// Why a store could not answer, and how long it expects to stay so when it
+/// knows.
 #[derive(Debug, thiserror::Error)]
 #[error("the checkpoint store could not answer")]
-pub struct StoreError(#[source] pub Box<dyn std::error::Error + Send + Sync>);
+pub struct StoreError {
+    #[source]
+    source: Box<dyn std::error::Error + Send + Sync>,
+    retry_after: Option<Duration>,
+}
+
+impl StoreError {
+    /// The store could not answer because of `source`, for a time it does
+    /// not know.
+    #[must_use]
+    pub fn new(source: impl Into<Box<dyn std::error::Error + Send + Sync>>) -> Self {
+        Self {
+            source: source.into(),
+            retry_after: None,
+        }
+    }
+
+    /// The store could not answer because of `source`, and expects to stay
+    /// unavailable for `wait`.
+    #[must_use]
+    pub fn unavailable_for(
+        source: impl Into<Box<dyn std::error::Error + Send + Sync>>,
+        wait: Duration,
+    ) -> Self {
+        Self {
+            source: source.into(),
+            retry_after: Some(wait),
+        }
+    }
+
+    /// How long the store expects to stay unavailable, when it knows:
+    /// [`http`] writes it as `Retry-After` on its `503` (RFC 9110 §10.2.3).
+    /// `None` sends no field, since a guessed wait would mislead the
+    /// depositor.
+    #[must_use]
+    pub fn retry_after(&self) -> Option<Duration> {
+        self.retry_after
+    }
+}
 
 /// Who may deposit checkpoints for which system, as the product decides.
 pub trait Depositors: Send + Sync + fmt::Debug {

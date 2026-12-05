@@ -551,7 +551,8 @@ natural person, the categories of the data, when, and where it came from
     with the held checkpoint, `400`, `403` and `422` for the other
     refusals, and `503` while the store cannot answer;
   - fetch: a page by `system_id`, `from` and `_count`, at most 1000;
-  - each refusal as RFC 9457 problem details.
+  - each refusal as RFC 9457 problem details, and a `503` with the wait
+    the store's `StoreError` names as `Retry-After` (RFC 9110 §10.2.3).
 
 The crate depends on no interoperability component and on nothing of the
 system that builds the records, so the logging component stays independent
