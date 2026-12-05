@@ -64,7 +64,8 @@ jobs:
         with:
           persist-credentials: false
           # The crate version and changelog guards compare the pull
-          # request's base and head.
+          # request's base and head, and the version guard reads the release
+          # tags, which a full-history checkout fetches.
           fetch-depth: 0
       - uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
         with:

@@ -1310,7 +1310,7 @@ dependencies = [
 
 [[package]]
 name = "ehds-logging"
-version = "0.41.1"
+version = "0.43.0"
 dependencies = [
  "async-trait",
  "base64 0.23.1",
@@ -1576,9 +1576,9 @@ dependencies = [
 
 [[package]]
 name = "fhir-types"
-version = "0.8.0"
+version = "0.9.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "90d609bf5237030c0281fc1abb67206faf357c2e8cb0308073304571ed17060b"
+checksum = "dbb25021207bf76c0b0ecd597236700a100dfed1eaf59173f6d22d21ea4249f3"
 dependencies = [
  "quick-xml",
  "regex",
@@ -2153,7 +2153,7 @@ dependencies = [
 
 [[package]]
 name = "ihe-atna"
-version = "0.41.1"
+version = "0.43.0"
 dependencies = [
  "async-trait",
  "base64 0.23.1",
@@ -2743,9 +2743,9 @@ checksum = "c08d65885ee38876c4f86fa503fb49d7b507c2b62552df7c70b2fce627e06381"
 
 [[package]]
 name = "openehr-base"
-version = "0.6.1"
+version = "0.8.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a27af38625eecfdbef34e4605b4d5fd4454173a662810c62db3531a5899d6959"
+checksum = "bb104eb057606de1215d6b272ef108a7ab138f61837fc0be4f313a95099a4841"
 dependencies = [
  "serde",
  "serde_json",
@@ -2755,12 +2755,11 @@ dependencies = [
 
 [[package]]
 name = "openehr-rm"
-version = "0.6.1"
+version = "0.8.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4c081b71fd6552f453ccdfee811daa77c41a2fae047ccbe5bf8cd1f48b9ddafa"
+checksum = "a44d3523d1ed77666d76c49ad2ea2642c5ddf20bb04719e8b95a568deb7ba236"
 dependencies = [
  "openehr-base",
- "openehr-term",
  "rust_decimal",
  "ryu-js",
  "serde",
@@ -2768,18 +2767,6 @@ dependencies = [
  "serde_path_to_error",
  "thiserror",
  "uuid",
-]
-
-[[package]]
-name = "openehr-term"
-version = "0.6.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fc7394657cdf22fc68095fbad386dd5757c4a74f5978994858ec43c3b354eb65"
-dependencies = [
- "openehr-base",
- "roxmltree",
- "serde",
- "thiserror",
 ]
 
 [[package]]
@@ -2943,7 +2930,7 @@ checksum = "9b4f627cb1b25917193a259e49bdad08f671f8d9708acfd5fe0a8c1455d87220"
 
 [[package]]
 name = "perf-arr"
-version = "0.41.1"
+version = "0.43.0"
 dependencies = [
  "async-trait",
  "axum",
@@ -3527,15 +3514,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "bd124222d17ad93a644ed9d011a40f4fb64aa54275c08cc216524a9ea82fb09f"
 dependencies = [
  "digest 0.10.7",
-]
-
-[[package]]
-name = "roxmltree"
-version = "0.21.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9da7f59328b09405b181fee1018925fad50f157afb43c0c0f5c522c256dd5907"
-dependencies = [
- "memchr",
 ]
 
 [[package]]

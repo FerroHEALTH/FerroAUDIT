@@ -8,7 +8,8 @@
 # must move all three together (no specification governs this: our own
 # design). A public dependency (scripts/checks/lib/public-deps.sh) moved to
 # another compatibility line breaks the crates that require it, so a change
-# that moves one moves the version to a later minor at patch 0 (#204).
+# that moves one puts the version on a later minor than the newest release
+# tag reachable from the base, at patch 0 (#204, #410).
 #
 # Usage: scripts/checks/crate-version-guard.sh <base-ref> [head-ref] | --self-test
 # Exit 1 when the rule is broken, 2 on a usage error.
@@ -82,6 +83,7 @@ if [[ "${1:-}" == "--self-test" ]]; then
   }
   release 0.10.1 0.16.0 1.0.0 "a public dependency"
   git branch public-base
+  git -c tag.gpgSign=false tag v0.10.1
   release 0.10.1 0.17.0 1.0.0 "a public dependency on another line, same version"
   case_of 1 "a public dependency on another line without a bump"
   release 0.10.2 0.17.0 1.0.0 "a public dependency on another line, a patch"
@@ -92,6 +94,17 @@ if [[ "${1:-}" == "--self-test" ]]; then
   case_of 1 "a public dependency on another line with a minor step that keeps a patch"
   release 0.10.1 0.16.4 2.0.0 "a compatible public and an incompatible private dependency"
   case_of 0 "a private dependency on another line without a bump"
+  # The #410 cases: the move is judged against the newest release tag, so a
+  # second move inside an unreleased minor needs no second minor.
+  git tag -d v0.10.1 > /dev/null
+  release 0.11.0 0.17.0 1.0.0 "an unreleased minor"
+  git branch -f public-base
+  release 0.11.0 0.18.0 1.0.0 "a second public move inside the unreleased minor"
+  case_of 1 "a public dependency on another line with no release tag"
+  git -c tag.gpgSign=false tag v0.10.1 public-base~1
+  case_of 0 "a public dependency on another line inside a minor past the last tag"
+  git -c tag.gpgSign=false tag v0.11.0 public-base
+  case_of 1 "a public dependency on another line inside a released minor"
   echo "crate-version-guard self-test: OK"
   exit 0
 fi
@@ -152,8 +165,13 @@ version_line() {
   if [[ "${1%%.*}" == "0" ]]; then cut -d. -f1-2 <<<"$1"; else echo "${1%%.*}"; fi
 }
 
+# The version of the newest `v*` release tag reachable from the base.
+released="$(git tag --list 'v*' --merged "$base" | sed 's/^v//' | sort -V | tail -1)"
+
 # A public dependency required on another compatibility line breaks every
-# crate that requires it, so the version moves to a later minor at patch 0.
+# crate that requires it, so the version sits on a later minor than the
+# newest release, at patch 0: the rule is relative to the release, so a
+# second move inside an unreleased minor needs no second minor.
 if [[ -n "$was" ]]; then
   for member in $(git ls-tree -r --name-only "$head" -- crates | grep '^crates/[^/]*/Cargo.toml$' || true); do
     git cat-file -e "$base:$member" 2> /dev/null || continue
@@ -161,8 +179,14 @@ if [[ -n "$was" ]]; then
       "$(manifest_requirements <(printf '%s\n' "$base_manifest") <(git show "$base:$member") | public_lines)" \
       "$(manifest_requirements <(printf '%s\n' "$manifest") <(git show "$head:$member") | public_lines)")"
     [[ -n "$moved" ]] || continue
-    if [[ "$(version_line "$was")" == "$(version_line "$want")" ]] || [[ "${want##*.}" != "0" ]]; then
-      echo "crate-version-guard: $member requires a public dependency on another compatibility line ($moved), which breaks its consumers; the version moves from $was to a later minor at patch 0, not $want (.claude/rules/crates-publishing.md)" >&2
+    if [[ -z "$released" ]]; then
+      echo "crate-version-guard: $member requires a public dependency on another compatibility line ($moved), and no v* release tag is reachable from $base to judge it against; fetch the tags (.claude/rules/crates-publishing.md)" >&2
+      failed=1
+      continue
+    fi
+    if [[ "$(version_line "$released")" == "$(version_line "$want")" ]] || [[ "${want##*.}" != "0" ]] ||
+      [[ "$(printf '%s\n%s\n' "$released" "$want" | sort -V | tail -1)" != "$want" ]]; then
+      echo "crate-version-guard: $member requires a public dependency on another compatibility line ($moved), which breaks its consumers; the version moves from the release $released to a later minor at patch 0, not $want (.claude/rules/crates-publishing.md)" >&2
       failed=1
     fi
   done
