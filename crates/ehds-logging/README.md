@@ -66,7 +66,8 @@ what classifies it.
   verified signature: the witness asserts only whom it received the
   checkpoint from and when, by a clock as good as the deployment's
   synchronisation. `witness::http` answers the deposit and the fetch as
-  a product's HTTP server writes them.
+  a product's HTTP server writes them, and gives a client the path builders
+  and a decoder into the same answer types.
 
 The accessor carries how the recording system bound it to a party (the
 binding outcome, the party and its groups), the token's actor chain, the

@@ -38,7 +38,7 @@ schema = ["dep:schemars"]
 # The witness that holds a recording system's access-log checkpoints outside
 # it, append-only with the time it received each, and hands them to a
 # verifier: FerroEHR's draft ACCESS_LOG_CHECKPOINT through openehr-rm.
-witness = ["dep:http", "dep:openehr-rm", "dep:serde_json", "dep:url"]
+witness = ["dep:http", "dep:openehr-rm", "dep:serde_json", "dep:url", "jiff/serde"]
 
 # docs.rs documents the BALP rendering too (no specification governs this:
 # our own design).

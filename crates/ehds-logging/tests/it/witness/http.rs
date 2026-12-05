@@ -2,48 +2,22 @@
 // SPDX-License-Identifier: BUSL-1.1
 
 //! The witness's HTTP surface: each deposit outcome answered with its
-//! status and body, and the fetch's query read, paged and refused.
+//! status and body, the fetch's query read, paged and refused, and each
+//! answer read back by the client half into the server's own types.
 
 use std::time::Duration;
 
-use ehds_logging::witness::http::{JSON, MAX_COUNT, PROBLEM, deposit, fetch};
-use ehds_logging::witness::{Depositor, StoreError};
+use std::num::NonZeroUsize;
+
+use ehds_logging::witness::http::{
+    DepositAnswer, HeldCheckpoint, JSON, MAX_COUNT, PATH, PROBLEM, Page, Problem, WitnessRefusal,
+    deposit, deposit_path, fetch, fetch_path, read_deposit, read_page,
+};
+use ehds_logging::witness::{Depositor, StoreError, SystemId};
 use http::{HeaderValue, StatusCode};
-use serde::Deserialize;
+use jiff::Timestamp;
 
 use super::{Memory, SYSTEM, cdr, checkpoint, witness};
-
-/// A held checkpoint as the surface writes it.
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-struct HeldView {
-    system_id: String,
-    sequence: i64,
-    depositor: String,
-    received: String,
-    checkpoint: Box<serde_json::value::RawValue>,
-}
-
-/// A page of them.
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Page {
-    system_id: String,
-    checkpoints: Vec<HeldView>,
-    next: Option<i64>,
-}
-
-/// A refusal (RFC 9457 §3.1).
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Problem {
-    #[serde(rename = "type")]
-    kind: String,
-    title: String,
-    status: u16,
-    detail: String,
-    held: Option<HeldView>,
-}
 
 #[tokio::test]
 async fn a_held_deposit_answers_201_with_the_checkpoint_as_received() {
@@ -52,11 +26,14 @@ async fn a_held_deposit_answers_201_with_the_checkpoint_as_received() {
     let answer = deposit(&witness, &cdr(), &body).await;
     assert_eq!(answer.status, StatusCode::CREATED);
     assert_eq!(answer.content_type, JSON);
-    let held: HeldView = serde_json::from_slice(&answer.body).unwrap();
+    let held: HeldCheckpoint = serde_json::from_slice(&answer.body).unwrap();
     assert_eq!(held.system_id, SYSTEM);
     assert_eq!(held.sequence, 7);
     assert_eq!(held.depositor, "client-cdr");
-    assert_eq!(held.received, "2026-12-03T10:00:00Z");
+    assert_eq!(
+        held.received,
+        "2026-12-03T10:00:00Z".parse::<Timestamp>().unwrap()
+    );
     assert_eq!(held.checkpoint.get().as_bytes(), body.as_slice());
     let again = deposit(&witness, &cdr(), &body).await;
     assert_eq!(again.status, StatusCode::OK);
@@ -229,4 +206,168 @@ async fn fetch_refuses_a_query_it_cannot_read() {
         let problem: Problem = serde_json::from_slice(&answer.body).unwrap();
         assert_eq!(problem.status, 400);
     }
+}
+
+/// The member names of the JSON object `body`, sorted.
+fn members(body: &[u8]) -> Vec<String> {
+    let map: std::collections::BTreeMap<String, Box<serde_json::value::RawValue>> =
+        serde_json::from_slice(body).unwrap();
+    map.into_keys().collect()
+}
+
+#[tokio::test]
+async fn a_client_reads_a_held_and_an_already_held_deposit_into_the_server_type() {
+    let witness = witness(Memory::default());
+    let body = checkpoint(SYSTEM, 7, "aa11");
+    let created = deposit(&witness, &cdr(), &body).await;
+    assert_eq!(
+        members(&created.body),
+        [
+            "checkpoint",
+            "depositor",
+            "received",
+            "sequence",
+            "system_id"
+        ]
+    );
+    let DepositAnswer::Held(held) = read_deposit(created.status, &created.body).unwrap() else {
+        panic!("a 201 reads as held");
+    };
+    assert_eq!(held.checkpoint.get().as_bytes(), body.as_slice());
+    assert_eq!(held.read_checkpoint().unwrap().digest, "aa11");
+    assert_eq!(
+        serde_json::to_vec(&held).unwrap(),
+        created.body,
+        "the client re-encodes the server's bytes"
+    );
+    let again = deposit(&witness, &cdr(), &body).await;
+    assert_eq!(
+        read_deposit(again.status, &again.body).unwrap(),
+        DepositAnswer::AlreadyHeld(held)
+    );
+}
+
+#[tokio::test]
+async fn a_client_reads_a_contradiction_with_the_held_checkpoint() {
+    let witness = witness(Memory::default());
+    let first = checkpoint(SYSTEM, 7, "aa11");
+    deposit(&witness, &cdr(), &first).await;
+    let answer = deposit(&witness, &cdr(), &checkpoint(SYSTEM, 7, "bb22")).await;
+    assert_eq!(
+        members(&answer.body),
+        ["detail", "held", "status", "title", "type"]
+    );
+    let refused = read_deposit(answer.status, &answer.body).unwrap_err();
+    let WitnessRefusal::Contradiction(problem) = refused else {
+        panic!("a 409 reads as a contradiction, got {refused:?}");
+    };
+    assert_eq!(problem.status, 409);
+    assert_eq!(problem.kind, "about:blank");
+    let held = problem
+        .held
+        .as_ref()
+        .expect("the held checkpoint rides on the 409");
+    assert_eq!(held.checkpoint.get().as_bytes(), first.as_slice());
+    assert_eq!(serde_json::to_vec(&*problem).unwrap(), answer.body);
+}
+
+#[tokio::test]
+async fn a_client_reads_each_refusal_and_an_unavailable_store() {
+    let open = witness(Memory::default());
+    let not_permitted = deposit(
+        &open,
+        &Depositor::new("client-other"),
+        &checkpoint(SYSTEM, 1, "aa11"),
+    )
+    .await;
+    let refused = read_deposit(not_permitted.status, &not_permitted.body).unwrap_err();
+    assert!(
+        matches!(&refused, WitnessRefusal::Refused(problem) if problem.status == 403 && problem.held.is_none()),
+        "{refused:?}"
+    );
+    assert_eq!(
+        members(&not_permitted.body),
+        ["detail", "status", "title", "type"]
+    );
+    let down = witness(Memory {
+        down: true,
+        ..Memory::default()
+    });
+    let answer = deposit(&down, &cdr(), &checkpoint(SYSTEM, 1, "aa11")).await;
+    assert!(matches!(
+        read_deposit(answer.status, &answer.body),
+        Err(WitnessRefusal::Unavailable(_))
+    ));
+    let fetched = fetch(&down, "system_id=cdr.example.org").await;
+    assert!(matches!(
+        read_page(fetched.status, &fetched.body),
+        Err(WitnessRefusal::Unavailable(_))
+    ));
+}
+
+#[test]
+fn a_client_refuses_an_answer_outside_the_contract() {
+    assert!(matches!(
+        read_deposit(StatusCode::IM_A_TEAPOT, b"{}"),
+        Err(WitnessRefusal::Unexpected { status }) if status == StatusCode::IM_A_TEAPOT
+    ));
+    assert!(matches!(
+        read_deposit(StatusCode::CREATED, b"{}"),
+        Err(WitnessRefusal::Unreadable { .. })
+    ));
+    assert!(matches!(
+        read_page(StatusCode::CONFLICT, b"not json"),
+        Err(WitnessRefusal::Unreadable { .. })
+    ));
+}
+
+#[tokio::test]
+async fn a_client_reads_a_page_through_the_path_it_built() {
+    let witness = witness(Memory::default());
+    for sequence in [2, 1] {
+        deposit(&witness, &cdr(), &checkpoint(SYSTEM, sequence, "ee55")).await;
+    }
+    let path = fetch_path(
+        "/audit/",
+        &SystemId::new(SYSTEM),
+        1,
+        NonZeroUsize::new(1).unwrap(),
+    );
+    assert_eq!(
+        path,
+        "/audit/access-log-checkpoints?system_id=cdr.example.org&from=1&_count=1"
+    );
+    let (route, query) = path.split_once('?').unwrap();
+    assert_eq!(route, deposit_path("/audit"));
+    assert!(route.ends_with(PATH));
+    let answer = fetch(&witness, query).await;
+    assert_eq!(members(&answer.body), ["checkpoints", "next", "system_id"]);
+    let page: Page = read_page(answer.status, &answer.body).unwrap();
+    assert_eq!(page.next, Some(2));
+    assert_eq!(page.checkpoints.len(), 1);
+    assert_eq!(serde_json::to_vec(&page).unwrap(), answer.body);
+}
+
+#[test]
+fn the_fetch_path_percent_encodes_its_values() {
+    let path = fetch_path(
+        "https://witness.example.org",
+        &SystemId::new("cdr one&two"),
+        -5,
+        NonZeroUsize::new(10).unwrap(),
+    );
+    assert_eq!(
+        path,
+        "https://witness.example.org/access-log-checkpoints?system_id=cdr+one%26two&from=-5&_count=10"
+    );
+}
+
+#[test]
+fn a_problem_without_held_reads_and_writes_without_it() {
+    let problem: Problem = serde_json::from_str(
+        r#"{"type":"about:blank","title":"Forbidden","status":403,"detail":"no"}"#,
+    )
+    .unwrap();
+    assert_eq!(problem.held, None);
+    assert!(!serde_json::to_string(&problem).unwrap().contains("held"));
 }

@@ -553,6 +553,10 @@ natural person, the categories of the data, when, and where it came from
   - fetch: a page by `system_id`, `from` and `_count`, at most 1000;
   - each refusal as RFC 9457 problem details, and a `503` with the wait
     the store's `StoreError` names as `Retry-After` (RFC 9110 §10.2.3).
+  The client half lives beside it: `PATH`, `deposit_path` and `fetch_path`
+  build a request, and `read_deposit` and `read_page` read the answer into
+  the server's own `HeldCheckpoint`, `Page` and `Problem`, so a depositor
+  such as FerroEHR's publisher keeps no copy of the wire.
 
 The crate depends on no interoperability component and on nothing of the
 system that builds the records, so the logging component stays independent
