@@ -44,7 +44,10 @@
 //!   message from the same exchange, for an ITI-20 syslog sender;
 //! - `witness` (feature `witness`): a recording system's access-log
 //!   checkpoints held outside it, append-only with the time each was
-//!   received, refusing a contradiction, for a verifier.
+//!   received, refusing a contradiction, for a verifier; with feature
+//!   `proof-rfc9980`, `witness::rfc9980` holds a checkpoint only when its
+//!   proof is an RFC 9980 ML-DSA-65+Ed25519 signature, and rPGP's types
+//!   become part of this crate's public API.
 //!
 //! The crate depends on no interoperability component and on nothing of the
 //! system that builds the records, so the logging component stays independent

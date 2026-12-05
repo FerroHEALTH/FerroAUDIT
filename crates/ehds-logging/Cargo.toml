@@ -39,6 +39,10 @@ schema = ["dep:schemars"]
 # it, append-only with the time it received each, and hands them to a
 # verifier: FerroEHR's draft ACCESS_LOG_CHECKPOINT through openehr-rm.
 witness = ["dep:http", "dep:openehr-rm", "dep:serde_json", "dep:url", "jiff/serde"]
+# The witness's check of a checkpoint's proof as an RFC 9980
+# ML-DSA-65+Ed25519 OpenPGP signature, through ferrohealth-openpgp-pq, whose
+# rPGP types become part of this crate's public API under it.
+proof-rfc9980 = ["witness", "dep:ferrohealth-openpgp-pq"]
 
 # docs.rs documents the BALP rendering too (no specification governs this:
 # our own design).
@@ -47,6 +51,7 @@ all-features = true
 
 [dependencies]
 async-trait.workspace = true
+ferrohealth-openpgp-pq = { workspace = true, optional = true }
 http = { workspace = true, optional = true }
 ihe-atna = { workspace = true, optional = true, features = ["balp"] }
 jiff.workspace = true
@@ -66,6 +71,12 @@ quick-xml.workspace = true
 # The archetype-id parser of FerroEHR, against which the map's ARCHETYPE_ID
 # check is tested, so the family reads the grammar one way.
 openehr-base.workspace = true
+# The ML-DSA-65+Ed25519 keys that sign the checkpoints of the RFC 9980 proof
+# check's tests, and the rPGP classical key and randomness its refusal of a
+# classical signature signs with.
+ferrohealth-openpgp-pq.workspace = true
+pgp.workspace = true
+rand.workspace = true
 # The checkpoint type the witness tests build their deposits against.
 openehr-rm = { workspace = true, features = ["draft"] }
 # The FHIR R4 resource types a literal reference in a written record is

@@ -61,6 +61,17 @@ ferrohealth-smart = { version = "0.41.0", default-features = false, features = [
 # render through: the same Licensor's BUSL-1.1 code. Verified on crates.io
 # 2026-10-26 (0.2.0).
 ferrohealth-secret = "0.2.0"
+# The witness's check of a checkpoint's RFC 9980 ML-DSA-65+Ed25519 proof
+# (ehds-logging feature `proof-rfc9980`), without its command line: the same
+# Licensor's BUSL-1.1 code. Verified on crates.io 2026-12-05 (0.1.0).
+ferrohealth-openpgp-pq = { version = "0.1.0", default-features = false }
+# Test-only: the classical OpenPGP key the RFC 9980 proof check refuses, the
+# rPGP that ferrohealth-openpgp-pq builds on. Verified on crates.io
+# 2026-12-05 (0.21.1).
+pgp = { version = "0.21.1", default-features = false }
+# Test-only: the randomness rPGP's key generation and signing take, the rand
+# line rPGP depends on. Verified on crates.io 2026-12-05 (0.8.6).
+rand = { version = "0.8.6", default-features = false, features = ["std", "getrandom"] }
 serde_json = "1.0.154"
 # The JSON Schema of `ehds-logging`'s configuration value (feature `schema`),
 # from which a product generates its configuration reference; the family's
