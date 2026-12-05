@@ -53,15 +53,33 @@ the configuration `ServerTls` builds, the syslog sender and receiver and the
 FHIR Feed agree on X25519MLKEM768, and a peer that offers only X25519 still
 connects.
 
-FerroAUDIT takes `ferrohealth-server` 0.14 through `ferrohealth-smart`
-0.38, whose `PlatformTls` verifies an outbound peer by its root. A chain to
+FerroAUDIT takes `ferrohealth-server` 0.16 through `ferrohealth-smart`
+0.41, whose `PlatformTls` verifies an outbound peer by its root. A chain to
 a root of `trust_roots_file` is verified by webpki on every operating
 system, ML-DSA certificates included (RFC 9881), and a connection opens
 only once a revocation check cleared it; a chain to a root of
 `trust_roots_without_revocation_file` is verified the same way with no
-revocation check. Both count as safe. Any other chain goes to the
-platform's verifier, and the macOS verifier refuses an ML-DSA certificate
-(FerroHEALTH/FerroSYS#470), so that row counts as not safe.
+revocation check. Both count as safe. The tests hold it on every operating
+system they run on: over a CA and a leaf whose every key is ML-DSA-65, the
+syslog sender reaches the receiver and the FHIR Feed reaches its listener,
+so each handshake signed and verified with ML-DSA.
+
+Any other chain goes to the platform's verifier (`rustls-platform-verifier`
+0.7.1). On Linux that is webpki over the same provider, which takes
+ML-DSA. On macOS Security.framework's `SecTrust` judges the whole chain and
+refuses an ML-DSA certificate (FerroHEALTH/FerroSYS#470), and on Windows
+CryptoAPI judges it, which no test here has run. The row counts as not
+safe until every platform's verifier takes ML-DSA.
+
+## What the witness signs
+
+Nothing. The `witness` feature of `ehds-logging` holds a recording system's
+`ACCESS_LOG_CHECKPOINT` as the JSON it received, with the depositor and the
+time, and checks no proof of its own: it computes no digest and verifies
+no signature, so it adds no row. The seal digests and the checkpoint's
+signature are the recording system's and belong in its inventory. A product
+that wants a proof checked before a deposit is held passes the witness a
+`ProofCheck`, and that check is a cryptographic use of the product.
 
 ## Whose choice the classical rows are
 
@@ -84,8 +102,8 @@ platform's verifier, and the macOS verifier refuses an ML-DSA certificate
 |---|---|---|---|---|
 | TLS 1.3 key exchange of the syslog sender, the syslog receiver and the FHIR Feed client | X25519MLKEM768 first, then X25519, P-256 or P-384, over the configuration ferrohealth-server's TlsClient builds through ferrohealth-smart's ServerTls | yes | RFC 10024 | `crates/ihe-atna/src/atna/repository.rs, crates/ihe-atna/src/arr/syslog.rs, crates/ihe-atna/src/atna/feed.rs` |
 | TLS 1.2 key exchange where the caller's configuration allows TLS 1.2 | ECDHE over X25519, P-256 or P-384 | no | none for TLS 1.2 (RFC 9851 §2); the operator's choice, which ITI TF-2 §3.20.4.1.2.1.1 allows | `crates/ihe-atna/src/atna/repository.rs (Repository::tls)` |
-| TLS certificate authentication of the syslog and FHIR Feed connections, a chain to a root of trust_roots_file or trust_roots_without_revocation_file | ML-DSA-44, ML-DSA-65 or ML-DSA-87 in TLS 1.3, or ECDSA, RSA or Ed25519, as the operator's certificates hold, verified by webpki on every operating system through the PlatformTls ferrohealth-server 0.14 builds | yes | RFC 9881; draft-ietf-tls-mldsa-06 (IANA TLS SignatureScheme 0x0904 to 0x0906) | `crates/ihe-atna/src/atna/repository.rs, crates/ihe-atna/src/arr/syslog.rs, crates/ihe-atna/src/atna/feed.rs` |
-| TLS certificate authentication of the syslog and FHIR Feed connections, a chain to a platform root | ECDSA, RSA or Ed25519, or ML-DSA where the platform's verifier takes it; the macOS platform verifier refuses ML-DSA (FerroHEALTH/FerroSYS#470) | no | RFC 9881; draft-ietf-tls-mldsa-06 (IANA TLS SignatureScheme 0x0904 to 0x0906); the platform's choice | `crates/ihe-atna/src/atna/repository.rs, crates/ihe-atna/src/arr/syslog.rs, crates/ihe-atna/src/atna/feed.rs` |
+| TLS certificate authentication of the syslog and FHIR Feed connections, a chain to a root of trust_roots_file or trust_roots_without_revocation_file | ML-DSA-44, ML-DSA-65 or ML-DSA-87 in TLS 1.3, or ECDSA, RSA or Ed25519, as the operator's certificates hold, verified by webpki on every operating system through the PlatformTls ferrohealth-server 0.16 builds | yes | RFC 9881; draft-ietf-tls-mldsa-06 (IANA TLS SignatureScheme 0x0904 to 0x0906) | `crates/ihe-atna/src/atna/repository.rs, crates/ihe-atna/src/arr/syslog.rs, crates/ihe-atna/src/atna/feed.rs` |
+| TLS certificate authentication of the syslog and FHIR Feed connections, a chain to a platform root | ECDSA, RSA or Ed25519, or ML-DSA where the platform's verifier takes it: webpki on Linux takes it, the macOS verifier (Security.framework SecTrust) refuses it (FerroHEALTH/FerroSYS#470), and the Windows verifier (CryptoAPI) is untested | no | RFC 9881; draft-ietf-tls-mldsa-06 (IANA TLS SignatureScheme 0x0904 to 0x0906); the platform's choice | `crates/ihe-atna/src/atna/repository.rs, crates/ihe-atna/src/arr/syslog.rs, crates/ihe-atna/src/atna/feed.rs` |
 | TLS record protection | AES-128-GCM, AES-256-GCM, ChaCha20-Poly1305 | yes | NIST IR 8547 4.1.3 | `crates/ihe-atna/src/atna/repository.rs (rustls)` |
 | OAuth client assertion of the FHIR Feed's client credentials grant | ML-DSA-44, ML-DSA-65 or ML-DSA-87 with an ML-DSA key, or RS384, ES256, ES384 or EdDSA, as the key ferrohealth-smart's outbound client is given holds | yes | RFC 9964 | `crates/ihe-atna/src/atna/feed.rs (ferrohealth-smart client)` |
 | crates.io publishing | Trusted Publishing (OIDC token from GitHub, RS256) | no | none offered: GitHub's choice (its OIDC issuer lists only RS256) | `.github/workflows/release.yml, .github/workflows/publish-crates.yml` |

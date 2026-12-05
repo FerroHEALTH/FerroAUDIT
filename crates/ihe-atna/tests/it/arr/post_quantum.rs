@@ -248,16 +248,25 @@ async fn the_fhir_feed_agrees_on_x25519mlkem768_and_a_classical_listener_still_a
     );
 }
 
-// NOTE: RFC 9881 §3 and §4 define ML-DSA certificates; on Linux the platform verifier is webpki,
-// which verifies them in TLS 1.3, and the macOS and Windows verifiers do not.
-#[cfg(target_os = "linux")]
+// NOTE: RFC 9881 §3 and §4 define ML-DSA certificates, and a chain to a root of the table is
+// verified by webpki on every operating system, so every key of these handshakes is ML-DSA-65.
 #[tokio::test]
-async fn an_ml_dsa_certificate_authenticates_the_syslog_receiver_on_linux() {
+async fn an_ml_dsa_certificate_authenticates_the_syslog_receiver() {
     let pki = crate::atna::repository::pki_of(&rcgen::PKCS_ML_DSA_65);
     let dir = tempfile::tempdir().expect("a directory");
     let tls = smart_tls("audit.syslog.tls", &table(&pki, &dir));
     assert_eq!(
         Some(NamedGroup::X25519MLKEM768),
         syslog_over(&pki, tls).await
+    );
+}
+
+#[tokio::test]
+async fn an_ml_dsa_certificate_authenticates_the_fhir_feed_listener() {
+    let pki = crate::atna::repository::pki_of(&rcgen::PKCS_ML_DSA_65);
+    let dir = tempfile::tempdir().expect("a directory");
+    assert_eq!(
+        Some(NamedGroup::X25519MLKEM768),
+        feed_over(&pki, table(&pki, &dir), false).await
     );
 }
