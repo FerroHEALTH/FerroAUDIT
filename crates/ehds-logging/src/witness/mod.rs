@@ -28,7 +28,8 @@
 //! - **It is not a verified signature.** The witness does not check the
 //!   checkpoint's `proof`; a verifier does, as it checks the seal against the
 //!   records. A product that wants a proof checked before a deposit is held
-//!   gives the witness a [`ProofCheck`].
+//!   gives the witness a [`ProofCheck`], such as the RFC 9980 check of
+//!   `rfc9980` (feature `proof-rfc9980`).
 //! - **No other checkpoint is held at its position.** A deposit at a
 //!   `(system_id, sequence)` the witness holds is the same checkpoint or a
 //!   contradiction, which is refused and recorded with the contradicting
@@ -40,6 +41,8 @@
 //! fetch as the product's server writes them.
 
 pub mod http;
+#[cfg(feature = "proof-rfc9980")]
+pub mod rfc9980;
 
 use std::fmt;
 use std::num::NonZeroUsize;

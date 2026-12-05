@@ -71,15 +71,29 @@ refuses an ML-DSA certificate (FerroHEALTH/FerroSYS#470), and on Windows
 CryptoAPI judges it, which no test here has run. The row counts as not
 safe until every platform's verifier takes ML-DSA.
 
-## What the witness signs
+## What the witness signs and verifies
 
-Nothing. The `witness` feature of `ehds-logging` holds a recording system's
+The `witness` feature of `ehds-logging` holds a recording system's
 `ACCESS_LOG_CHECKPOINT` as the JSON it received, with the depositor and the
-time, and checks no proof of its own: it computes no digest and verifies
-no signature, so it adds no row. The seal digests and the checkpoint's
-signature are the recording system's and belong in its inventory. A product
-that wants a proof checked before a deposit is held passes the witness a
-`ProofCheck`, and that check is a cryptographic use of the product.
+time. It signs nothing and computes no digest: the seal digests and the
+checkpoint's signature are the recording system's and belong in its
+inventory.
+
+With the feature `proof-rfc9980`, a product gives the witness
+`witness::rfc9980::Rfc9980Proofs`, which holds a deposit only when its
+`proof` is one RFC 9980 ML-DSA-65+Ed25519 OpenPGP signature (algorithm
+ID 30) over the RFC 8785 canonical form of the checkpoint without `proof`,
+by a certificate of the set its system is trusted with. Both component
+signatures must verify (RFC 9980 §3.2), and a digest under 256 bits is
+refused (RFC 9980 §5.3.1). A classical signature, a composite signature
+with either component broken and a system with no certificates are each
+refused, so the row counts as safe. The tests sign with keys generated for
+them: a proof by an ML-DSA-65+Ed25519 key of the system is held, and an
+Ed25519-only signature and a composite signature with its Ed25519 or its
+ML-DSA-65 component altered are refused. No specification governs the
+signed form: our own design, bound to the form FerroEHR signs, since the
+openEHR RM leaves `ATTESTATION.proof` unspecified
+(FerroHEALTH/FerroEHR#6601).
 
 ## Whose choice the classical rows are
 
@@ -106,5 +120,6 @@ that wants a proof checked before a deposit is held passes the witness a
 | TLS certificate authentication of the syslog and FHIR Feed connections, a chain to a platform root | ECDSA, RSA or Ed25519, or ML-DSA where the platform's verifier takes it: webpki on Linux takes it, the macOS verifier (Security.framework SecTrust) refuses it (FerroHEALTH/FerroSYS#470), and the Windows verifier (CryptoAPI) is untested | no | RFC 9881; draft-ietf-tls-mldsa-06 (IANA TLS SignatureScheme 0x0904 to 0x0906); the platform's choice | `crates/ihe-atna/src/atna/repository.rs, crates/ihe-atna/src/arr/syslog.rs, crates/ihe-atna/src/atna/feed.rs` |
 | TLS record protection | AES-128-GCM, AES-256-GCM, ChaCha20-Poly1305 | yes | NIST IR 8547 4.1.3 | `crates/ihe-atna/src/atna/repository.rs (rustls)` |
 | OAuth client assertion of the FHIR Feed's client credentials grant | ML-DSA-44, ML-DSA-65 or ML-DSA-87 with an ML-DSA key, or RS384, ES256, ES384 or EdDSA, as the key ferrohealth-smart's outbound client is given holds | yes | RFC 9964 | `crates/ihe-atna/src/atna/feed.rs (ferrohealth-smart client)` |
+| Verification of a deposited access-log checkpoint's proof by the witness's RFC 9980 check | ML-DSA-65+Ed25519 (RFC 9980 algorithm ID 30), both components verified, over SHA2-256 or longer; every other algorithm refused | yes | RFC 9980 | `crates/ehds-logging/src/witness/rfc9980.rs (feature proof-rfc9980)` |
 | crates.io publishing | Trusted Publishing (OIDC token from GitHub, RS256) | no | none offered: GitHub's choice (its OIDC issuer lists only RS256) | `.github/workflows/release.yml, .github/workflows/publish-crates.yml` |
 | Release build provenance | Sigstore attestation (ECDSA P-256) | no | none operational: Sigstore's choice (its algorithm registry marks ML-DSA not operational) | `.github/workflows/release-crate.yml` |
