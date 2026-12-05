@@ -808,7 +808,7 @@ checksum = "d0881ea181b1df73ff77ffaaf9c7544ecc11e82fba9b5f27b262a3c73a332555"
 
 [[package]]
 name = "ehds-logging"
-version = "0.42.0"
+version = "0.43.0"
 dependencies = [
  "async-trait",
  "base64 0.23.1",
@@ -1022,9 +1022,9 @@ dependencies = [
 
 [[package]]
 name = "fhir-types"
-version = "0.8.0"
+version = "0.9.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "90d609bf5237030c0281fc1abb67206faf357c2e8cb0308073304571ed17060b"
+checksum = "dbb25021207bf76c0b0ecd597236700a100dfed1eaf59173f6d22d21ea4249f3"
 dependencies = [
  "quick-xml",
  "regex",
@@ -1516,7 +1516,7 @@ dependencies = [
 
 [[package]]
 name = "ihe-atna"
-version = "0.42.0"
+version = "0.43.0"
 dependencies = [
  "async-trait",
  "base64 0.23.1",
@@ -2118,7 +2118,7 @@ checksum = "9b4f627cb1b25917193a259e49bdad08f671f8d9708acfd5fe0a8c1455d87220"
 
 [[package]]
 name = "perf-arr"
-version = "0.42.0"
+version = "0.43.0"
 dependencies = [
  "async-trait",
  "axum",

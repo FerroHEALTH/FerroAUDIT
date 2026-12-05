@@ -11,6 +11,17 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [0.43.0]
+
+### Changed
+
+- Breaking: `ihe-atna` builds on `fhir-types` 0.9 (from 0.8), the line
+  that adds the `$lookup` `warning` output, so the family's crates that
+  build on both move to 0.9 together. The FHIR R4 types `ihe-atna` takes
+  and returns (the BALP `AuditEvent`, the ITI-81 searchset `Bundle`) are
+  those of `fhir-types` 0.9, so a product that builds them moves its own
+  `fhir-types` to 0.9; nothing else it calls changes (#412).
+
 ## [0.42.0] - 2026-12-05
 
 `ehds-logging` builds on the openEHR model crates 0.8, the line FerroEHR
@@ -1908,7 +1919,8 @@ FerroFED with its tests, and the repository setup. A product that used
   specification guard, CodeQL, Scorecard, Dependabot, and the release lane
   with crates.io Trusted Publishing.
 
-[Unreleased]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.42.0...HEAD
+[Unreleased]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.43.0...HEAD
+[0.43.0]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.42.0...v0.43.0
 [0.42.0]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.41.1...v0.42.0
 [0.41.1]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.41.0...v0.41.1
 [0.41.0]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.40.1...v0.41.0
