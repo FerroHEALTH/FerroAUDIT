@@ -11,6 +11,15 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Added
+
+- `ihe_atna::retry_after::delay` (feature `retry-after`, which `feed`
+  enables): the wait an HTTP answer's `Retry-After` field names, counted
+  from a given instant, as `delay-seconds` or an HTTP-date in the
+  IMF-fixdate, RFC 850 or asctime form (RFC 9110 §10.2.3, §5.6.7), so a
+  product's own HTTP client honours the field with the reader the FHIR
+  Feed's forwarder uses (#400).
+
 ## [0.41.0] - 2026-12-05
 
 The witness store names how long it stays unavailable, and a witness

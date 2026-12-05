@@ -43,8 +43,6 @@ pub mod message;
 pub mod repository;
 #[cfg(any(feature = "atna", feature = "feed"))]
 pub mod retry;
-#[cfg(feature = "feed")]
-mod retry_after;
 pub mod spool;
 pub mod syslog;
 
