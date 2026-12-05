@@ -11,7 +11,12 @@ and this project adheres to
 
 ## [Unreleased]
 
-## [0.43.0]
+## [0.43.0] - 2026-12-05
+
+`ihe-atna` builds on `fhir-types` 0.9, the line that adds the `$lookup`
+`warning` output. A product that builds the FHIR R4 types `ihe-atna`
+takes and returns moves its own `fhir-types` to 0.9. Products pin
+`=0.43.0`; nothing else they call changes.
 
 ### Changed
 
