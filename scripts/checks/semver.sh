@@ -9,7 +9,9 @@
 # is The Cargo Book, "SemVer Compatibility"
 # (https://doc.rust-lang.org/cargo/reference/semver.html), alone: a 0.y.z
 # release "can treat changes in "y" as a major release, and "z" as a minor
-# release". An unchanged version is judged as a patch. A public dependency
+# release". The judge runs every lint (`--release-type patch`) and names the
+# level the change needs; the step from the release must reach it, and an
+# unchanged version answers a change that needs none. A public dependency
 # (scripts/checks/lib/public-deps.sh) moved to another compatibility line
 # breaks the crate where the judge cannot see it, so it needs the minor too.
 # No specification governs where the judge runs: our own design. CI runs it on
@@ -26,6 +28,9 @@
 #   semver.sh [<crate>...]   judge the named crates, or every crate
 #   semver.sh --pin          print the cargo-semver-checks version pinned in
 #                            docs/VERSIONS.md, which CI installs
+#   semver.sh --self-test    check the level of a step, the level read from
+#                            the judge's summary and the step verdict, with
+#                            no judge and no network
 #
 # The installed cargo-semver-checks must be the pinned version. Exit 0 when
 # every crate's version answers its change, 1 when one does not or could not
@@ -37,9 +42,133 @@ cd "$root"
 . scripts/checks/lib/public-deps.sh
 
 usage() {
-  echo "usage: semver.sh [<crate>...] | --pin" >&2
+  echo "usage: semver.sh [<crate>...] | --pin | --self-test" >&2
   exit 2
 }
+
+# The level of the step from $1 to $2 as cargo-semver-checks names it under
+# The Cargo Book's rule: major when the left-most non-zero component moves,
+# minor when the next one does, patch otherwise, and none for no step.
+step_level() {
+  local a1 a2 a3 b1 b2 b3
+  IFS=. read -r a1 a2 a3 <<<"$1"
+  IFS=. read -r b1 b2 b3 <<<"$2"
+  if [[ "$a1" != "$b1" ]]; then
+    echo major
+  elif [[ "$a2" != "$b2" ]]; then
+    if [[ "$b1" == 0 ]]; then echo major; else echo minor; fi
+  elif [[ "$a3" != "$b3" ]]; then
+    if [[ "$b1" == 0 ]] && [[ "$b2" == 0 ]]; then
+      echo major
+    elif [[ "$b1" == 0 ]]; then
+      echo minor
+    else
+      echo patch
+    fi
+  else
+    echo none
+  fi
+}
+
+# The order of a level: a patch step answers what needs none.
+rank() {
+  case "$1" in
+    none | patch) echo 0 ;;
+    minor) echo 1 ;;
+    major) echo 2 ;;
+    *) return 1 ;;
+  esac
+}
+
+# The level the judge's output on stdin says the change needs (none, minor or
+# major); empty when it printed no summary. The judge runs with
+# `--release-type patch`, so its summary names the highest level a failed lint
+# requires: a run classified by the version step alone skips every lint the
+# step answers, and a minor step on 0.x skips them all.
+judged_level() {
+  awk '
+    { gsub(/\033\[[0-9;]*m/, "") }
+    $1 == "Summary" {
+      if ($0 ~ /requires new major version/) level = "major"
+      else if ($0 ~ /requires new minor version/) level = "minor"
+      else level = "none"
+    }
+    END { if (level != "") print level }
+  '
+}
+
+# The verdict on crate $1 stepping from $2 to $3 when the judge found the
+# change needs level $4: the step must reach that level.
+step_verdict() {
+  local crate="$1" previous="$2" current="$3" needed="$4" step
+  step="$(step_level "$previous" "$current")"
+  if [[ "$(rank "$needed")" -gt "$(rank "$step")" ]]; then
+    echo "::error::semver: $crate $previous -> $current is a $step-level step and its change needs $needed; a breaking change bumps the minor while the crate is 0.x (.claude/rules/crates-publishing.md)." >&2
+    return 1
+  fi
+  echo "semver: $crate $previous -> $current is a $step-level step; its change needs $needed"
+}
+
+if [[ "${1:-}" == "--self-test" ]]; then
+  [[ "$#" -eq 1 ]] || usage
+  failures=0
+  # The level of a step, cargo-semver-checks' names under The Cargo Book.
+  level() {
+    local got
+    got="$(step_level "$2" "$3")"
+    if [[ "$got" != "$1" ]]; then
+      echo "semver: self-test: step $2 -> $3: $got, wanted $1" >&2
+      failures=$((failures + 1))
+    fi
+  }
+  level minor 0.1.3 0.1.4
+  level major 0.1.3 0.2.0
+  level major 0.0.3 0.0.4
+  level patch 1.2.3 1.2.4
+  level minor 1.2.3 1.3.0
+  level major 1.2.3 2.0.0
+  level none 0.1.3 0.1.3
+
+  # The level read from the judge's summary, with its colour codes.
+  judged() {
+    local got
+    got="$(printf '%b\n' "$3" | judged_level)"
+    if [[ "$got" != "$1" ]]; then
+      echo "semver: self-test: judged $2: '$got', wanted '$1'" >&2
+      failures=$((failures + 1))
+    fi
+  }
+  judged major "a major lint failed" '     Checked [   0.1s] 260 checks: 259 pass, 1 fail, 0 warn, 0 skip\n\n     Summary semver requires new major version: 1 major and 0 minor checks failed'
+  judged minor "a minor lint failed" '     Summary semver requires new minor version: 0 major and 1 minor checks failed'
+  judged none "every lint passed" '     \033[1;32mSummary\033[0m no semver update required'
+  judged "" "no summary" 'error: failed to build rustdoc for crate demo'
+
+  # The verdict on a step against the level the judge found.
+  verdict() {
+    local want="$1" label="$2" got=0
+    step_verdict demo "$3" "$4" "$5" > /dev/null 2>&1 || got=1
+    if [[ "$got" -ne "$want" ]]; then
+      echo "semver: self-test: verdict $label: exit $got, wanted $want" >&2
+      failures=$((failures + 1))
+    fi
+  }
+  verdict 1 "a break on a patch step" 0.1.3 0.1.4 major
+  verdict 0 "a break on a minor step" 0.1.3 0.2.0 major
+  verdict 0 "a break on a 0.0.z step" 0.0.3 0.0.4 major
+  verdict 1 "a break at the released version" 0.1.3 0.1.3 major
+  verdict 0 "a minor-level change on a patch step" 0.1.3 0.1.4 minor
+  verdict 1 "a minor-level change at the released version" 0.1.3 0.1.3 minor
+  verdict 0 "no change at the released version" 0.1.3 0.1.3 none
+  verdict 0 "no change on a minor step" 0.1.3 0.2.0 none
+  verdict 1 "a break on a patch step past 1.0" 1.2.3 1.2.4 major
+  verdict 1 "a minor-level change on a patch step past 1.0" 1.2.3 1.2.4 minor
+  if [[ "$failures" -ne 0 ]]; then
+    echo "semver: self-test: $failures case(s) failed" >&2
+    exit 1
+  fi
+  echo "semver: self-test passed"
+  exit 0
+fi
 
 # The Pin cell of the cargo-semver-checks row, its backticks stripped.
 pin="$(awk -F'|' '$2 ~ /^ *cargo-semver-checks *$/ { v = $3; gsub(/[^0-9.]/, "", v); print v; exit }' \
@@ -132,8 +261,11 @@ for crate in "${crates[@]}"; do
   fi
   echo "semver: $crate $previous -> $current against crates.io"
   judged=true
+  needed=none
   while IFS= read -r selection; do
-    run=(check-release --package "$crate")
+    # `--release-type patch` makes the judge run every lint and name the level
+    # the change needs; step_verdict then holds the step to it.
+    run=(check-release --package "$crate" --release-type patch --color never)
     # The selection is a list of flags that splits on whitespace by design.
     # shellcheck disable=SC2206
     [[ -z "$selection" ]] || run+=($selection)
@@ -143,18 +275,19 @@ for crate in "${crates[@]}"; do
     cargo semver-checks "${run[@]}" < /dev/null > "$log" 2>&1 || status=$?
     cat "$log"
     # Only a summary the judge printed counts as a judgement; a build that
-    # fails is named apart from a break.
-    if [[ "$status" -ne 0 ]] && grep -q 'semver requires new' "$log"; then
-      echo "::error::semver: $crate $current breaks its public API against $previous on $label; a breaking change bumps the minor while the crate is 0.x (.claude/rules/crates-publishing.md)." >&2
-      judged=false
-      break
-    fi
-    if [[ "$status" -ne 0 ]] || ! grep -q 'Summary' "$log"; then
+    # fails, or a failure with no failed lint, is named apart from a break.
+    level="$(judged_level < "$log")"
+    if [[ -z "$level" ]] || { [[ "$status" -ne 0 ]] && [[ "$level" == none ]]; }; then
       echo "::error::semver: cargo-semver-checks could not judge $crate $current against $previous on $label (exit $status); see its output above." >&2
       judged=false
       break
     fi
+    echo "semver: $crate on $label needs $level"
+    [[ "$(rank "$level")" -le "$(rank "$needed")" ]] || needed="$level"
   done < <(feature_sets "$crate")
+  if [[ "$judged" == true ]] && ! step_verdict "$crate" "$previous" "$current" "$needed"; then
+    judged=false
+  fi
   if [[ "$judged" != true ]]; then
     failed="$failed $crate"
     continue

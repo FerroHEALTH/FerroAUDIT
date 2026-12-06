@@ -68,8 +68,12 @@ A caret on these crates, which other family shared crates take, is only
 safe while a patch never breaks the API. `cargo-semver-checks`
 (<https://github.com/obi1kenobi/cargo-semver-checks>) holds that by machine:
 it builds the rustdoc of each crate and of its newest version on crates.io
-and refuses a break the manifest version does not allow. An unchanged
-version is judged as a patch. Each crate is judged on the judge's default
+and refuses a break the manifest version does not allow. It runs every lint
+(`--release-type patch`) and names the level the change needs, and the step
+from the release must reach that level: left to infer the release type from
+the step, the judge skips every lint the step allows, which on a minor step of
+a `0.x` crate is all of them. An unchanged version answers a change that needs
+none. Each crate is judged on the judge's default
 feature set and on `--only-explicit-features`, what a product built with
 `default-features = false` compiles against, since the README says the
 judge does not catch "breaking changes that exist when only a subset of all
