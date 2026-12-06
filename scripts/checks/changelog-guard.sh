@@ -52,12 +52,14 @@ self_test() {
       -c commit.gpgsign=false -c core.hooksPath=/dev/null "$@"
   }
   commit() {
+    local message="$1"
     stub_git add -A
-    stub_git commit -q -m "$1"
+    stub_git commit -q -m "$message"
   }
   branch() {
+    local name="$1"
     stub_git checkout -q main
-    stub_git checkout -q -b "$1"
+    stub_git checkout -q -b "$name"
   }
   unreleased() {
     printf '# Changelog\n\n## [Unreleased]\n%s\n## [1.0.0] - 2026-10-01\n\n### Added\n\n- The first release.\n' \
@@ -76,8 +78,9 @@ self_test() {
     fi
   }
   says() {
-    grep -q "$2" "$work/out" || {
-      echo "changelog-guard: self-test failed: $1 did not say \"$2\"." >&2
+    local name="$1" text="$2"
+    grep -q "$text" "$work/out" || {
+      echo "changelog-guard: self-test failed: $name did not say \"$text\"." >&2
       cat "$work/out" >&2
       exit 1
     }

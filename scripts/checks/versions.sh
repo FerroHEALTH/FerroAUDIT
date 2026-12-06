@@ -192,7 +192,8 @@ if [[ -f "$architecture" ]]; then
   # next heading of the same level, as `key|row` lines with backticks
   # removed and the key trimmed.
   table_rows() {
-    awk -v heading="$2" '
+    local file="$1" heading="$2"
+    awk -v heading="$heading" '
       index($0, heading) == 1 { inside = 1; next }
       inside && /^## / { exit }
       inside && /^\|/ && !/^\|[-| ]+\|$/ {
@@ -200,7 +201,7 @@ if [[ -f "$architecture" ]]; then
         split(row, cell, "|"); k = cell[2]
         gsub(/^[[:space:]]+|[[:space:]]+$/, "", k)
         if (k != "Item") print k "|" row
-      }' "$1"
+      }' "$file"
   }
   design_rows="$(table_rows "$architecture" "## 2. Pinned versions")"
   spec_rows="$(table_rows docs/VERSIONS.md "## Specifications")"
@@ -230,10 +231,10 @@ if [[ -f "$architecture" ]]; then
   # The cell is split into whole tokens first, since `\b` is not portable
   # across grep implementations; a release date (4.5.2016) is no version.
   pinned_facts() {
-    local tokens
-    grep -oE '[a-z0-9-]+(\.[a-z0-9-]+)+ (version )?[0-9]+\.[0-9]+\.[0-9]+(-[a-z]+)?' <<< "$1" |
+    local cell="$1" tokens
+    grep -oE '[a-z0-9-]+(\.[a-z0-9-]+)+ (version )?[0-9]+\.[0-9]+\.[0-9]+(-[a-z]+)?' <<< "$cell" |
       awk '{ print $1; print $NF }' || true
-    tokens="${1//RFC /RFC_}"
+    tokens="${cell//RFC /RFC_}"
     tokens="$(tr -c 'A-Za-z0-9./_-' '\n' <<< "$tokens" | sed 's/[.]*$//')"
     grep -oE '^[0-9]{4}/[0-9]+' <<< "$tokens" || true
     grep -xE 'RFC_[0-9]+' <<< "$tokens" | sed 's/_/ /' || true

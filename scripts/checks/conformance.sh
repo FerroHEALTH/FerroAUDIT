@@ -97,6 +97,7 @@ arr::search::outcome_"
 
 # outcomes JUNIT: one "<name> <pass|fail>" line per testcase of JUNIT.
 outcomes() {
+  local junit="$1"
   awk '
     function flush() { if (name != "") print name, (failed ? "fail" : "pass"); name = ""; failed = 0 }
     /<testcase / {
@@ -109,7 +110,7 @@ outcomes() {
     /<failure|<error/ { failed = 1 }
     /<\/testcase>/ { flush() }
     END { flush() }
-  ' "$1"
+  ' "$junit"
 }
 
 # passed OUTCOMES ITEMS: how many items have at least one test, every one
@@ -129,8 +130,8 @@ passed() {
 # balp_profiles PACKAGE: the canonical URL of every AuditEvent profile of
 # the BALP package in PACKAGE, one per line, sorted.
 balp_profiles() {
-  local file
-  for file in "$1"/StructureDefinition-*.json; do
+  local package="$1" file
+  for file in "$package"/StructureDefinition-*.json; do
     jq -r 'select(.resourceType == "StructureDefinition" and .type == "AuditEvent"
       and .derivation == "constraint") | .url' "$file"
   done | LC_ALL=C sort -u
@@ -138,10 +139,10 @@ balp_profiles() {
 
 # badge LABEL N M LOGO: the endpoint JSON of N of M, with logo LOGO.
 badge() {
-  local color logo
-  color="$(badge_count_color "$2" "$3")"
-  logo="$(badge_logo_fields "$4")"
-  jq -cn --arg label "$1" --arg message "$2/$3" --arg color "$color" --argjson logo "$logo" \
+  local label="$1" passed="$2" total="$3" icon="$4" color logo
+  color="$(badge_count_color "$passed" "$total")"
+  logo="$(badge_logo_fields "$icon")"
+  jq -cn --arg label "$label" --arg message "$passed/$total" --arg color "$color" --argjson logo "$logo" \
     '{schemaVersion: 1, label: $label, message: $message, color: $color} + $logo'
 }
 
@@ -201,11 +202,11 @@ labels() {
 # check JUNIT VALIDATION: fails when a committed badge file differs from what
 # --write would write.
 check() {
-  local scratch file status=0
+  local junit="$1" validation="$2" scratch file status=0
   scratch="$(mktemp -d)"
   # shellcheck disable=SC2064 # the path is fixed now, on purpose
   trap "rm -rf '$scratch'" RETURN
-  render "$1" "$2" "$scratch"
+  render "$junit" "$validation" "$scratch"
   for file in "$scratch"/*.json; do
     if ! cmp -s "$file" "$BADGES/${file##*/}"; then
       echo "::error::$BADGES/${file##*/} says $(jq -r .message "$BADGES/${file##*/}" 2> /dev/null || echo nothing), this run $(jq -r .message "$file"); run scripts/checks/conformance.sh --write" >&2

@@ -22,10 +22,12 @@
 
 # Whether crate $1 is a public dependency of the crates of this line.
 public_dependency() {
-  case "$1" in
+  local name="$1"
+  case "$name" in
     openehr-* | fhir-types | fhir-search | ferrohealth-*) return 0 ;;
+    *) ;;
   esac
-  [[ -f "crates/$1/Cargo.toml" ]]
+  [[ -f "crates/$name/Cargo.toml" ]]
 }
 
 # The compatibility line of requirement $1, as Cargo reads a caret or an exact
@@ -48,6 +50,7 @@ compat_line() {
 # from the `[workspace.dependencies]` table of the root manifest $1. An entry
 # without a version (path-only) is left out.
 manifest_requirements() {
+  local root="$1" member="$2"
   awk '
     function requirement(line, s) {
       if (match(line, /version[[:space:]]*=[[:space:]]*"[^"]*"/) ||
@@ -73,7 +76,7 @@ manifest_requirements() {
       }
     }
     END { for (n in used) if (used[n] != "") print n, used[n] }
-  ' "$1" "$2"
+  ' "$root" "$member"
 }
 
 # The sorted `name line` pairs of the public dependencies among the
@@ -91,6 +94,7 @@ public_lines() {
 # added or removed is left out: an added one breaks nothing, and a removed
 # one leaves items cargo-semver-checks sees go.
 moved_lines() {
-  LC_ALL=C join <(printf '%s\n' "$1") <(printf '%s\n' "$2") |
+  local before="$1" after="$2"
+  LC_ALL=C join <(printf '%s\n' "$before") <(printf '%s\n' "$after") |
     awk '$2 != $3 { printf "%s%s %s->%s", sep, $1, $2, $3; sep = ", " }'
 }

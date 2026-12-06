@@ -184,11 +184,12 @@ serve() {
 # server_up NAME PORT: waits for the arm NAME to answer its probe, else
 # exits 2 quoting the end of its log.
 server_up() {
+  local name="$1" port="$2"
   for _ in $(seq 1 60); do
-    curl --fail --silent "http://127.0.0.1:$2/health" > /dev/null 2>&1 && return 0
+    curl --fail --silent "http://127.0.0.1:$port/health" > /dev/null 2>&1 && return 0
     sleep 1
   done
-  die "the $1 harness did not come up: $(tail -n 5 "$WORK/$1/server.log" 2> /dev/null | tr '\n' ' ')"
+  die "the $name harness did not come up: $(tail -n 5 "$WORK/$name/server.log" 2> /dev/null | tr '\n' ' ')"
 }
 
 # without PLAN GROUP...: PLAN with the [[requests]] of each GROUP left out.
@@ -209,7 +210,8 @@ without() {
 # answer with the status the plan expects, each request sent once as the
 # plan writes it, with every `{{variable}}` at its smallest value.
 unanswered() {
-  python3 -I - "$1" "$2" << 'PY'
+  local port="$1" plan="$2"
+  python3 -I - "$port" "$plan" << 'PY'
 import re, sys, tomllib, urllib.error, urllib.request
 
 port, path = sys.argv[1], sys.argv[2]
@@ -289,9 +291,10 @@ self_test() {
   # shellcheck disable=SC2064 # expand $work now
   trap "rm -r -- '$work'" EXIT
   check() {
+    local label="$1" expected="$2" actual="$3"
     n=$((n + 1))
-    if [[ "$2" != "$3" ]]; then
-      echo "  FAIL: $1: expected [$2], got [$3]" >&2
+    if [[ "$expected" != "$actual" ]]; then
+      echo "  FAIL: $label: expected [$expected], got [$actual]" >&2
       failed=1
     fi
   }
@@ -311,7 +314,10 @@ self_test() {
   check "the head's harness takes the place of the base's" 0 "$([[ -e "$tree/$HARNESS/own.rs" ]] && echo 1 || echo 0)"
   check "no copy of the harness nests in the base's" 0 "$([[ -e "$tree/$HARNESS/perf-arr" ]] && echo 1 || echo 0)"
   printf '# head\n\n[load]\nrate = 1.0\n\n[vars.p]\nkind = "random"\nmin = 7\nmax = 9\n\n# a\n[[requests]]\ngroup = "a"\nmethod = "GET"\npath = "/a/{{p}}"\nstatus = 200\n\n# b\n[[requests]]\ngroup = "b"\nmethod = "POST"\npath = "/b"\nstatus = 204\nheaders = { x = "y" }\n\n[[requests]]\ngroup = "c"\nmethod = "POST"\npath = "/c"\nstatus = 202\nbody = "q-{{p}}"\n' > "$work/plan.toml"
-  groups() { grep '^group = ' "$1" | tr -d '"' | sed 's/^group = //' | tr '\n' ' '; }
+  groups() {
+    local plan="$1"
+    grep '^group = ' "$plan" | tr -d '"' | sed 's/^group = //' | tr '\n' ' '
+  }
   without "$work/plan.toml" b > "$work/left.toml"
   check "a group left out leaves the plan without it" "a c " "$(groups "$work/left.toml")"
   check "the plan's other tables stay" 1 "$(grep -c '^rate = 1.0$' "$work/left.toml")"
@@ -351,7 +357,10 @@ PY
   check "the plan and the harness are where the gate reads them" 1 "$([[ -f "$root/$PLAN" && -f "$root/$HARNESS/Cargo.toml" ]] && echo 1 || echo 0)"
   local repo="$work/repo" saved_root="$root"
   git init --quiet "$repo"
-  commit() { git -C "$repo" -c user.name=t -c user.email=t@t -c commit.gpgsign=false commit --quiet --allow-empty -m "$1"; }
+  commit() {
+    local message="$1"
+    git -C "$repo" -c user.name=t -c user.email=t@t -c commit.gpgsign=false commit --quiet --allow-empty -m "$message"
+  }
   commit one
   commit two
   git -C "$repo" -c tag.gpgsign=false tag v0.0.1

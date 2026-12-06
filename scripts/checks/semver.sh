@@ -50,9 +50,9 @@ usage() {
 # The Cargo Book's rule: major when the left-most non-zero component moves,
 # minor when the next one does, patch otherwise, and none for no step.
 step_level() {
-  local a1 a2 a3 b1 b2 b3
-  IFS=. read -r a1 a2 a3 <<<"$1"
-  IFS=. read -r b1 b2 b3 <<<"$2"
+  local from="$1" to="$2" a1 a2 a3 b1 b2 b3
+  IFS=. read -r a1 a2 a3 <<<"$from"
+  IFS=. read -r b1 b2 b3 <<<"$to"
   if [[ "$a1" != "$b1" ]]; then
     echo major
   elif [[ "$a2" != "$b2" ]]; then
@@ -114,10 +114,10 @@ if [[ "${1:-}" == "--self-test" ]]; then
   failures=0
   # The level of a step, cargo-semver-checks' names under The Cargo Book.
   level() {
-    local got
-    got="$(step_level "$2" "$3")"
-    if [[ "$got" != "$1" ]]; then
-      echo "semver: self-test: step $2 -> $3: $got, wanted $1" >&2
+    local want="$1" from="$2" to="$3" got
+    got="$(step_level "$from" "$to")"
+    if [[ "$got" != "$want" ]]; then
+      echo "semver: self-test: step $from -> $to: $got, wanted $want" >&2
       failures=$((failures + 1))
     fi
   }
@@ -131,10 +131,10 @@ if [[ "${1:-}" == "--self-test" ]]; then
 
   # The level read from the judge's summary, with its colour codes.
   judged() {
-    local got
-    got="$(printf '%b\n' "$3" | judged_level)"
-    if [[ "$got" != "$1" ]]; then
-      echo "semver: self-test: judged $2: '$got', wanted '$1'" >&2
+    local want="$1" label="$2" summary="$3" got
+    got="$(printf '%b\n' "$summary" | judged_level)"
+    if [[ "$got" != "$want" ]]; then
+      echo "semver: self-test: judged $label: '$got', wanted '$want'" >&2
       failures=$((failures + 1))
     fi
   }
@@ -145,8 +145,8 @@ if [[ "${1:-}" == "--self-test" ]]; then
 
   # The verdict on a step against the level the judge found.
   verdict() {
-    local want="$1" label="$2" got=0
-    step_verdict demo "$3" "$4" "$5" > /dev/null 2>&1 || got=1
+    local want="$1" label="$2" previous="$3" current="$4" judged="$5" got=0
+    step_verdict demo "$previous" "$current" "$judged" > /dev/null 2>&1 || got=1
     if [[ "$got" -ne "$want" ]]; then
       echo "semver: self-test: verdict $label: exit $got, wanted $want" >&2
       failures=$((failures + 1))
@@ -199,14 +199,16 @@ workspace_version() {
 
 # The crates.io API document at path $1 under /api/v1/crates/.
 crates_io() {
+  local path="$1"
   curl --proto '=https' --tlsv1.2 -sSL --fail \
     -H 'User-Agent: ferroaudit-semver (scripts/checks/semver.sh)' \
-    "https://crates.io/api/v1/crates/$1" 2>/dev/null
+    "https://crates.io/api/v1/crates/$path" 2>/dev/null
 }
 
 # The newest stable release of crate $1 on crates.io; empty when it has none.
 newest_release() {
-  crates_io "$1" | jq -r '.crate.max_stable_version // empty' || true
+  local crate="$1"
+  crates_io "$crate" | jq -r '.crate.max_stable_version // empty' || true
 }
 
 # Whether $1 and $2 share their compatibility line: the major, and the minor
@@ -223,19 +225,22 @@ same_line() {
 # The public dependency lines of crate $1 in the tree, and of release $2 of
 # it on crates.io.
 tree_lines() {
-  manifest_requirements Cargo.toml "crates/$1/Cargo.toml" | public_lines
+  local crate="$1"
+  manifest_requirements Cargo.toml "crates/$crate/Cargo.toml" | public_lines
 }
 release_lines() {
-  crates_io "$1/$2/dependencies" |
+  local crate="$1" version="$2"
+  crates_io "$crate/$version/dependencies" |
     jq -r '.dependencies[] | select(.kind == "normal") | "\(.crate_id) \(.req)"' | public_lines
 }
 
 # The feature selections crate $1 is judged on, one line of
 # cargo-semver-checks flags each; an empty line is the judge's own default.
 feature_sets() {
+  local crate="$1"
   echo ""
   # A crate with no features has one feature set.
-  if grep -q '^\[features\]' "crates/$1/Cargo.toml"; then
+  if grep -q '^\[features\]' "crates/$crate/Cargo.toml"; then
     echo "--only-explicit-features"
   fi
 }
