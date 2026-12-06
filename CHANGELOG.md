@@ -11,6 +11,16 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Changed
+
+- A push to an `ihe-atna` spool on disk wakes the writer thread only when it
+  waits for a message, where it woke it on every push: on Linux each wake is
+  a `futex` system call, about one per audited request at load. The writer
+  records that it waits under the queue's lock before it waits, and a push
+  reads that record under the same lock after it queues its message, so a
+  push that lands while the writer goes back to its wait still wakes it
+  (#427).
+
 ## [0.44.0] - 2026-12-06
 
 `ehds-logging`'s witness can hold a deposited checkpoint to an RFC 9980

@@ -47,6 +47,9 @@ pub(super) struct Shared {
     pub waiting: Arc<Mutex<VecDeque<Waiting>>>,
     /// Wakes the writer when a message is queued or the spool closes.
     pub wake: Arc<Condvar>,
+    /// Whether the writer waits on `wake`; set and read only under the
+    /// lock of `waiting`, so a caller wakes the writer only when it waits.
+    pub asleep: Arc<AtomicBool>,
     /// The spool's state.
     pub inner: Arc<Mutex<Inner>>,
     /// Woken once a batch stores a message.
@@ -134,10 +137,12 @@ fn run(shared: &Shared) {
                 if shared.closed.load(Ordering::Acquire) {
                     return;
                 }
+                shared.asleep.store(true, Ordering::Relaxed);
                 queue = shared
                     .wake
                     .wait(queue)
                     .unwrap_or_else(PoisonError::into_inner);
+                shared.asleep.store(false, Ordering::Relaxed);
             }
             !queue.is_empty()
         };
@@ -607,6 +612,74 @@ mod tests {
             files(&path, SEGMENT),
             "a settled sealed segment is removed"
         );
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn a_push_racing_the_writer_into_its_wait_is_never_left_queued() {
+        const ROUNDS: usize = 2_000;
+        const PUSHERS: usize = 4;
+        let directory = tempfile::tempdir().expect("a directory");
+        let spool = Spool::open(&directory.path().join("spool"), bounds(BOUND)).expect("it opens");
+        *lock(&spool.flush) = Some(Box::new(|_handle| Ok(())));
+        // Each round's pushes land while the writer goes back to its wait after
+        // the round before, and no later push wakes a writer that missed the
+        // round's last one: a lost wake answers that push Late at BOUND.
+        for round in 0..ROUNDS {
+            let tasks: Vec<_> = (0..PUSHERS)
+                .map(|pusher| {
+                    let spool = spool.clone();
+                    tokio::spawn(async move { spool.push(message(round * PUSHERS + pusher)).await })
+                })
+                .collect();
+            for task in tasks {
+                let answer = task.await.expect("the push ends");
+                assert!(
+                    answer.is_ok(),
+                    "round {round} left a push queued: {answer:?}"
+                );
+            }
+        }
+        assert_eq!(ROUNDS * PUSHERS, spool.depth().messages);
+    }
+
+    #[tokio::test]
+    async fn a_push_wakes_the_writer_only_while_it_waits() {
+        let directory = tempfile::tempdir().expect("a directory");
+        let spool = Spool::open(&directory.path().join("spool"), bounds(SLACK)).expect("it opens");
+        let asleep = |spool: &Spool| {
+            let queue = lock(&spool.waiting);
+            spool.writer_asleep(&queue)
+        };
+        let until = Instant::now() + SLACK;
+        while !asleep(&spool) && Instant::now() < until {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+        assert!(asleep(&spool), "an idle writer waits for a message");
+        let stall = Stall::queue(&spool);
+        let first = tokio::spawn({
+            let spool = spool.clone();
+            async move { spool.push(message(0)).await }
+        });
+        let until = Instant::now() + SLACK;
+        while asleep(&spool) && Instant::now() < until {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+        assert!(
+            !asleep(&spool),
+            "the woken writer is busy with its batch, so a push makes no wake"
+        );
+        stall.release();
+        first.await.expect("the push ends").expect("stored");
+        spool.push(message(1)).await.expect("stored");
+        let until = Instant::now() + SLACK;
+        while !asleep(&spool) && Instant::now() < until {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+        assert!(
+            asleep(&spool),
+            "with the queue written, the writer waits again"
+        );
+        assert_eq!(2, spool.depth().messages);
     }
 
     #[tokio::test]
