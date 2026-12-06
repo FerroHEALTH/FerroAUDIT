@@ -11,6 +11,14 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [0.44.0] - 2026-12-06
+
+`ehds-logging`'s witness can hold a deposited checkpoint to an RFC 9980
+ML-DSA-65+Ed25519 proof under the new feature `proof-rfc9980`, and the
+repository publishes OpenVEX statements for the three RustSec advisories
+that feature's dependency graph carries. Products pin `=0.44.0`; nothing
+they call changes.
+
 ### Added
 
 - `ehds_logging::witness::rfc9980::Rfc9980Proofs` (feature
@@ -1943,7 +1951,8 @@ FerroFED with its tests, and the repository setup. A product that used
   specification guard, CodeQL, Scorecard, Dependabot, and the release lane
   with crates.io Trusted Publishing.
 
-[Unreleased]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.43.0...HEAD
+[Unreleased]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.44.0...HEAD
+[0.44.0]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.43.0...v0.44.0
 [0.43.0]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.42.0...v0.43.0
 [0.42.0]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.41.1...v0.42.0
 [0.41.1]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.41.0...v0.41.1
