@@ -142,11 +142,14 @@ carries other changes too, the Security section opens with its reason
 (§ Security entries). Publish the advisory, with the release version as its
 patched version, in the same hour as the release.
 
-`deny.toml` accepts no advisory today, and `scripts/checks/advisory-exceptions.sh`,
-in the `cargo-deny` CI job, fails an exception that has outlived its
-finding. The VEX document arrives with the first accepted advisory: that
-change adds `security/vex/rust-advisories.toml`, the generated
-`security/vex/rust-advisories.openvex.json`, `scripts/security/vex-generate.sh`,
-`scripts/checks/vex-advisories.sh` and `scripts/checks/vex-reachability.sh`,
-copied from FerroUI or FerroPIX, and a `vex` CI job. An empty document would
-fail `vex-advisories.sh`, which requires a statement.
+`deny.toml` accepts three advisories, each reaching the build through rPGP
+behind `ehds-logging`'s `proof-rfc9980`, and
+`scripts/checks/advisory-exceptions.sh`, in the `cargo-deny` CI job, fails
+an exception that has outlived its finding. Each accepted advisory has its
+statement in `security/vex/rust-advisories.toml`, and
+`scripts/security/vex-generate.sh` generates the published
+`security/vex/rust-advisories.openvex.json` from it and `deny.toml`
+(`security/vex/README.md`). `scripts/checks/vex-advisories.sh` fails CI
+when the published document differs from what the generator writes, and
+`scripts/checks/vex-reachability.sh`, in the `cargo-deny` job, when a
+statement names a dependency path the build does not have.
