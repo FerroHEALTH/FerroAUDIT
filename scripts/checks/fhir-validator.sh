@@ -70,7 +70,8 @@ rows() {
 
 # sha FILE: the sha256 of FILE.
 sha() {
-  shasum -a 256 "$1" | cut -d' ' -f1
+  local file="$1"
+  shasum -a 256 "$file" | cut -d' ' -f1
 }
 
 # fetch URL FILE SHA256: downloads URL to FILE unless FILE is there at
@@ -122,6 +123,7 @@ prepare() {
 # line per issue of OUTPUT, an OperationOutcome or a Bundle of them, each
 # naming its file in the operationoutcome-file extension.
 issues() {
+  local output="$1"
   jq -r '
     def ext($name): (.extension // []) | map(select((.url // "") | endswith("/" + $name))) | .[0];
     (if .resourceType == "Bundle" then [.entry[]?.resource] else [.] end)[]
@@ -133,7 +135,7 @@ issues() {
         (((.expression // .location // []) | .[0]) // ""),
         ((.details.text // .diagnostics // "") | gsub("[\t\r\n]"; " "))
       ]
-    | @tsv' "$1"
+    | @tsv' "$output"
 }
 
 # judge OUTPUT RECORDS OUT: holds OUTPUT for the records in RECORDS to the

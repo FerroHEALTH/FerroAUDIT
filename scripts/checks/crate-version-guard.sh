@@ -65,13 +65,14 @@ if [[ "${1:-}" == "--self-test" ]]; then
   # The #204 cases: a public dependency moved to another compatibility line
   # breaks the crate, so the version moves to a later minor at patch 0.
   release() {
-    printf '[workspace.package]\nversion = "%s"\n\n[workspace.dependencies]\nferrohealth-smart = "%s"\nserde = "%s"\n' "$1" "$2" "$3" > Cargo.toml
+    local version="$1" smart="$2" serde="$3" message="$4"
+    printf '[workspace.package]\nversion = "%s"\n\n[workspace.dependencies]\nferrohealth-smart = "%s"\nserde = "%s"\n' "$version" "$smart" "$serde" > Cargo.toml
     mkdir -p crates/demo
     printf '[package]\nname = "demo"\nversion.workspace = true\n\n[dependencies]\nferrohealth-smart = { workspace = true, optional = true }\nserde.workspace = true\n' > crates/demo/Cargo.toml
-    printf '[[package]]\nname = "ihe-atna"\nversion = "%s"\n' "$1" > Cargo.lock
-    printf '# Changelog\n\n## [%s] - 2026-11-10\n' "$1" > CHANGELOG.md
+    printf '[[package]]\nname = "ihe-atna"\nversion = "%s"\n' "$version" > Cargo.lock
+    printf '# Changelog\n\n## [%s] - 2026-11-10\n' "$version" > CHANGELOG.md
     git add -A
-    git -c user.email=t@example.org -c user.name=t commit -q -m "$4"
+    git -c user.email=t@example.org -c user.name=t commit -q -m "$message"
   }
   case_of() {
     local want="$1" label="$2" status=0
@@ -162,7 +163,8 @@ fi
 # The line a version sits on, as a caret requirement names it: `0.Y` while
 # the major is 0, the major otherwise.
 version_line() {
-  if [[ "${1%%.*}" == "0" ]]; then cut -d. -f1-2 <<<"$1"; else echo "${1%%.*}"; fi
+  local version="$1"
+  if [[ "${version%%.*}" == "0" ]]; then cut -d. -f1-2 <<<"$version"; else echo "${version%%.*}"; fi
 }
 
 # The version of the newest `v*` release tag reachable from the base.
