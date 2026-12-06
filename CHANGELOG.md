@@ -11,6 +11,14 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [0.44.0] - 2026-12-06
+
+`ehds-logging`'s witness can hold a deposited checkpoint to an RFC 9980
+ML-DSA-65+Ed25519 proof under the new feature `proof-rfc9980`, and the
+repository publishes OpenVEX statements for the three RustSec advisories
+that feature's dependency graph carries. Products pin `=0.44.0`; nothing
+they call changes.
+
 ### Added
 
 - `ehds_logging::witness::rfc9980::Rfc9980Proofs` (feature
