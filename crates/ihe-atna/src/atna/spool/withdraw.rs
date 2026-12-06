@@ -166,8 +166,8 @@ impl Spool {
         places: Vec<Place>,
     ) -> Result<(), SpoolError> {
         let bound = self.bounds.write_timeout;
-        let mut queued = self.enqueue_all(records, places);
-        self.write();
+        let (mut queued, asleep) = self.enqueue_all(records, places);
+        self.write(asleep);
         let mut answers: Vec<Option<Result<(), SpoolError>>> =
             std::iter::repeat_with(|| None).take(queued.len()).collect();
         let Some(deadline) = tokio::time::Instant::now().checked_add(bound) else {
@@ -184,10 +184,11 @@ impl Spool {
     }
 
     /// Queues every message of `records` in its place of `places`, under one
-    /// lock, so no batch takes some of them and leaves the rest.
-    fn enqueue_all(&self, records: Vec<Withdrawable>, places: Vec<Place>) -> Vec<Queued> {
+    /// lock, so no batch takes some of them and leaves the rest, and returns
+    /// them with whether the writer waits for a message.
+    fn enqueue_all(&self, records: Vec<Withdrawable>, places: Vec<Place>) -> (Vec<Queued>, bool) {
         let mut waiting = lock(&self.waiting);
-        records
+        let queued = records
             .into_iter()
             .zip(places)
             .map(|(record, place)| {
@@ -209,7 +210,9 @@ impl Spool {
                     outcome,
                 }
             })
-            .collect()
+            .collect();
+        let asleep = self.writer_asleep(&waiting);
+        (queued, asleep)
     }
 
     /// Puts each refusal of `queued` in the place of its message, keeping

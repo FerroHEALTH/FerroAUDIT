@@ -269,6 +269,7 @@ pub struct Spool {
     waiting: Arc<Mutex<VecDeque<Waiting>>>,
     tickets: Arc<AtomicU64>,
     wake: Arc<Condvar>,
+    asleep: Arc<AtomicBool>,
     closed: Arc<AtomicBool>,
     retire: Arc<AtomicBool>,
     #[cfg(test)]
@@ -562,6 +563,7 @@ impl Spool {
             waiting: Arc::new(Mutex::new(VecDeque::new())),
             tickets: Arc::new(AtomicU64::new(0)),
             wake: Arc::new(Condvar::new()),
+            asleep: Arc::new(AtomicBool::new(false)),
             closed: Arc::new(AtomicBool::new(false)),
             retire,
             #[cfg(test)]
@@ -653,8 +655,8 @@ impl Spool {
     // NOTE: ITI TF-2 §3.20.4.1.1 has a record stored locally and sent when the sender
     // is able, so a queued record its exchange gave up on is still written, never dropped.
     async fn store(&self, message: SecretSlice<u8>, place: Place) -> Result<(), SpoolError> {
-        let outcome = self.enqueue(message, place);
-        self.write();
+        let (outcome, asleep) = self.enqueue(message, place);
+        self.write(asleep);
         outcome
             .await
             .map_err(|_unfinished| SpoolError::Unfinished)?
@@ -662,12 +664,12 @@ impl Spool {
     }
 
     /// Queues `message` in its `place` for the next batch, returning the
-    /// receiver of its outcome.
+    /// receiver of its outcome and whether the writer waits for a message.
     fn enqueue(
         &self,
         message: SecretSlice<u8>,
         place: Place,
-    ) -> oneshot::Receiver<Result<u64, SpoolError>> {
+    ) -> (oneshot::Receiver<Result<u64, SpoolError>>, bool) {
         let (done, outcome) = oneshot::channel();
         let mut waiting = lock(&self.waiting);
         let ticket = self.tickets.fetch_add(1, Ordering::Relaxed);
@@ -677,14 +679,25 @@ impl Spool {
             place,
             done,
         });
-        outcome
+        (outcome, self.writer_asleep(&waiting))
     }
 
-    /// Has the queue written: wakes the writer of a spool on disk, or writes
-    /// it on this thread for a spool in memory.
-    fn write(&self) {
+    /// Whether the writer waits on [`Spool::wake`], read under the queue's
+    /// lock `_queue`, which the writer holds when it starts to wait.
+    // NOTE: no specification governs this: our own design; the flag is set and read
+    // only under the queue's lock, so a message queued before the writer waits is seen.
+    fn writer_asleep(&self, _queue: &MutexGuard<'_, VecDeque<Waiting>>) -> bool {
+        self.asleep.load(Ordering::Relaxed)
+    }
+
+    /// Has the queue written: wakes the writer of a spool on disk when
+    /// `asleep` says it waits for a message, or writes the queue on this
+    /// thread for a spool in memory.
+    fn write(&self, asleep: bool) {
         if self.writer.is_some() {
-            self.wake.notify_one();
+            if asleep {
+                self.wake.notify_one();
+            }
         } else {
             writer::write_queued(&self.shared());
         }
@@ -695,6 +708,7 @@ impl Spool {
         Shared {
             waiting: Arc::clone(&self.waiting),
             wake: Arc::clone(&self.wake),
+            asleep: Arc::clone(&self.asleep),
             inner: Arc::clone(&self.inner),
             arrived: Arc::clone(&self.arrived),
             closed: Arc::clone(&self.closed),
