@@ -11,6 +11,11 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [0.44.1] - 2026-12-07
+
+`ihe-atna`'s spool on disk wakes its writer thread only when the writer
+waits for a message. Products pin `=0.44.1`; nothing they call changes.
+
 ### Changed
 
 - A push to an `ihe-atna` spool on disk wakes the writer thread only when it
@@ -1961,7 +1966,8 @@ FerroFED with its tests, and the repository setup. A product that used
   specification guard, CodeQL, Scorecard, Dependabot, and the release lane
   with crates.io Trusted Publishing.
 
-[Unreleased]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.44.0...HEAD
+[Unreleased]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.44.1...HEAD
+[0.44.1]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.44.0...v0.44.1
 [0.44.0]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.43.0...v0.44.0
 [0.43.0]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.42.0...v0.43.0
 [0.42.0]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.41.1...v0.42.0
