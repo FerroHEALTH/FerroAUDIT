@@ -118,7 +118,7 @@ same jar. No build reads anything here.
 
 | Item | Pin | Repeated in |
 |---|---|---|
-| zizmor | 1.31.1 | `.github/workflows/ci.yml` |
+| zizmor | 1.32.0 | `.github/workflows/ci.yml` |
 | actionlint | 1.7.12, image digest `sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667` | `.github/workflows/ci.yml` |
 | shellcheck | 0.11.0 | `.github/workflows/ci.yml` |
 | cargo-semver-checks | 0.51.0, installed through `taiki-e/install-action`, which verifies the archive against its manifest checksum | read from this row by `scripts/checks/semver.sh --pin` for `.github/workflows/ci.yml` and `.github/workflows/release.yml` |
