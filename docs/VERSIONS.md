@@ -142,5 +142,5 @@ its pin.
 | Script | Master | Pin |
 |---|---|---|
 | `scripts/checks/badge-logos/` | `FerroHEALTH/FerroSMART` | commit `f2fd6b7cb2e3622c0eff8159c12147ba917d3f6d`, sha256 `354b6bd5c6102c25136a87e8b4fe0e221dead849a52f696df4026cb18705aded` |
-| `scripts/checks/pin-freshness.sh` | `FerroHEALTH/FerroSYS` | commit `99904d7ee58189b9ebe5125e692ceb75fc64eb26`, sha256 `5bdf37a99695f3fd5b67ff8d14649aa78022c17f21ba6ba99f7a0d048165abb4` |
+| `scripts/checks/pin-freshness.sh` | `FerroHEALTH/FerroSYS` | commit `0546e7cce6a7448ccf051c33f702b9f3809c175c`, sha256 `90652cd420960deb8d496b8ec789ac612e5e4c2285853dbf60cb9b68e63604a7` |
 | `scripts/checks/family-scripts.sh` | `FerroHEALTH/FerroSYS` | commit `99904d7ee58189b9ebe5125e692ceb75fc64eb26`, sha256 `8afedc093f3d50f1c1a63b3f9bf00d90b9da3d2b6034014ce39200ebc160cae2` |
