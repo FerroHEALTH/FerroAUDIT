@@ -135,6 +135,14 @@ jobs:
         run: |
           bash scripts/checks/post-quantum.sh --self-test
           bash scripts/checks/post-quantum.sh --check
+      # Each script another family repository owns matches the pin of its
+      # master in docs/VERSIONS.md (FerroHEALTH/FerroSYS#584). No
+      # specification governs the gate: our own design.
+      - name: Every vendored family script matches its master's pin
+        if: ${{ !cancelled() }}
+        run: |
+          bash scripts/checks/family-scripts.sh --self-test
+          bash scripts/checks/family-scripts.sh --check
       # The published Rust advisory VEX is exactly what deny.toml and
       # security/vex/rust-advisories.toml generate. No specification governs
       # the gate: our own design.
