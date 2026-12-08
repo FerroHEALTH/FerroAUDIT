@@ -95,6 +95,10 @@ if [[ "${1:-}" == "--self-test" ]]; then
   case_of 1 "a public dependency on another line with a minor step that keeps a patch"
   release 0.10.1 0.16.4 2.0.0 "a compatible public and an incompatible private dependency"
   case_of 0 "a private dependency on another line without a bump"
+  release 0.10.1 ">=0.16.0, <0.18.0" 1.0.0 "a public dependency widened to a range"
+  case_of 1 "a public dependency widened to a range without a bump"
+  release 0.11.0 ">=0.16.0, <0.18.0" 1.0.0 "a public dependency widened to a range, a minor"
+  case_of 0 "a public dependency widened to a range with a minor step"
   # The #410 cases: the move is judged against the newest release tag, so a
   # second move inside an unreleased minor needs no second minor.
   git tag -d v0.10.1 > /dev/null
@@ -106,6 +110,11 @@ if [[ "${1:-}" == "--self-test" ]]; then
   case_of 0 "a public dependency on another line inside a minor past the last tag"
   git -c tag.gpgSign=false tag v0.11.0 public-base
   case_of 1 "a public dependency on another line inside a released minor"
+  release 0.12.0 ">=0.16.0, <0.18.0" 1.0.0 "a public dependency on a range"
+  git branch -f public-base
+  git -c tag.gpgSign=false tag v0.12.0
+  release 0.12.0 ">=0.16.0, <0.19.0" 1.0.0 "the range widened again"
+  case_of 1 "a public range widened without a bump"
   echo "crate-version-guard self-test: OK"
   exit 0
 fi

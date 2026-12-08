@@ -32,8 +32,12 @@ public_dependency() {
 
 # The compatibility line of requirement $1, as Cargo reads a caret or an exact
 # requirement: the major, `0.Y` while the major is 0, and `0.0.Z` while the
-# minor is 0 too.
+# minor is 0 too. A comparison range is its own line, read without its spaces.
 compat_line() {
+  if [[ "$1" == [\<\>]* || "$1" == *,* ]]; then
+    echo "${1//[[:space:]]/}"
+    return
+  fi
   local version="${1#[=^~]}" major minor patch
   IFS=. read -r major minor patch <<<"$version"
   if [[ "$major" != "0" ]]; then
