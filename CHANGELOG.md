@@ -11,6 +11,22 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [0.45.0]
+
+### Changed
+
+- Breaking: `ehds-logging` requires `openehr-rm` (and, for its tests,
+  `openehr-base`) as `>=0.8.0, <0.10.0`, so FerroEHR's openEHR model crates
+  of the 0.9 line answer the requirement beside those of 0.8, and a product
+  that patches them in from its own tree carries one openEHR model. Under
+  the `witness` feature the `AccessLogCheckpoint` the witness takes and
+  returns is that of the `openehr-rm` the product resolves; a product on
+  0.8 changes nothing it calls, and a product on 0.9 moves its pin to
+  `=0.45.0` with it (#444).
+- The crate-version guard and the semver check read a comparison range on
+  a public dependency as its own compatibility line, so a change to the
+  range moves the version to a later minor (#444).
+
 ## [0.44.1] - 2026-12-07
 
 `ihe-atna`'s spool on disk wakes its writer thread only when the writer
@@ -1966,7 +1982,8 @@ FerroFED with its tests, and the repository setup. A product that used
   specification guard, CodeQL, Scorecard, Dependabot, and the release lane
   with crates.io Trusted Publishing.
 
-[Unreleased]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.44.1...HEAD
+[Unreleased]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.45.0...HEAD
+[0.45.0]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.44.1...v0.45.0
 [0.44.1]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.44.0...v0.44.1
 [0.44.0]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.43.0...v0.44.0
 [0.43.0]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.42.0...v0.43.0
