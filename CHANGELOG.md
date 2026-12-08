@@ -11,7 +11,12 @@ and this project adheres to
 
 ## [Unreleased]
 
-## [0.45.0]
+## [0.45.0] - 2026-12-08
+
+`ehds-logging` admits the openEHR model crates of the 0.9 line beside 0.8,
+so FerroEHR's path crates stamped 0.9.0 answer its requirement and the
+product carries one openEHR model. Products pin `=0.45.0`; nothing they
+call changes.
 
 ### Changed
 
