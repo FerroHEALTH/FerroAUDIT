@@ -275,6 +275,8 @@ pub struct Spool {
     #[cfg(test)]
     flush: Arc<Mutex<Option<writer::Flush>>>,
     #[cfg(test)]
+    sync: Arc<Mutex<Option<writer::Flush>>>,
+    #[cfg(test)]
     gate: Arc<Mutex<()>>,
     writer: Option<Arc<Writer>>,
     arrived: Arc<Notify>,
@@ -470,7 +472,9 @@ impl Spool {
             }
             if !segment.sealed {
                 if !segment.frames.is_empty() {
-                    write_index(directory, first, &segment.frames)?;
+                    write_index(directory, first, &segment.frames, &mut |handle| {
+                        handle.sync_data()
+                    })?;
                 }
                 seal(directory, first)?;
                 segment.sealed = true;
@@ -568,6 +572,8 @@ impl Spool {
             retire,
             #[cfg(test)]
             flush: Arc::new(Mutex::new(None)),
+            #[cfg(test)]
+            sync: Arc::new(Mutex::new(None)),
             #[cfg(test)]
             gate: Arc::new(Mutex::new(())),
             writer: None,
@@ -715,6 +721,8 @@ impl Spool {
             retire: Arc::clone(&self.retire),
             #[cfg(test)]
             flush: Arc::clone(&self.flush),
+            #[cfg(test)]
+            sync: Arc::clone(&self.sync),
             #[cfg(test)]
             gate: Arc::clone(&self.gate),
         }
