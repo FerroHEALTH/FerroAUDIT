@@ -38,10 +38,13 @@ Actions Security Cheat Sheet, SLSA v1.0, OpenSSF Scorecard, and Sigstore.
 
   A merge-group run is light (owner, 2026-11-25), since the pull request
   ran the full suite on the same change: the guards without the publish dry
-  run and the MSRV build, rustfmt, cargo-deny and the advisory-exception
-  check without clippy and rustdoc, and every test target compiled with
-  every feature with only the unit tests (`--lib --bins`) run, since two
-  pull requests that each passed alone can break a test binary together. `conformance` and `cargo-semver-checks` do not run
+  run and the MSRV build, rustfmt, clippy, cargo-deny and the
+  advisory-exception check without rustdoc, and every test target compiled
+  with every feature with only the unit tests (`--lib --bins`) run, since two
+  pull requests that each passed alone can break a test binary together.
+  Clippy runs there for the same reason (owner decision 2026-12-09, #450,
+  after two pull requests that each passed clippy put a lint failure on
+  FerroEHR's `main`). `conformance` and `cargo-semver-checks` do not run
   there. `conclusion` reads a skipped job as a pass.
 - `.github/workflows/pr-guards.yml`: re-runs ci.yml's `guards` job when the
   `no-changelog` label changes after the changelog guard ran, on the label
