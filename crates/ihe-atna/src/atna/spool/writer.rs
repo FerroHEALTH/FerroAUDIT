@@ -61,6 +61,10 @@ pub(super) struct Shared {
     /// The flush of an append, which a test replaces to fail or delay it.
     #[cfg(test)]
     pub flush: Arc<Mutex<Option<Flush>>>,
+    /// The flushes of a seal and of a new segment (the index and the
+    /// directory), which a test replaces to take the device out of a race.
+    #[cfg(test)]
+    pub sync: Arc<Mutex<Option<Flush>>>,
     /// Held by a test to keep the messages queued, as a write before them
     /// would.
     #[cfg(test)]
@@ -449,7 +453,22 @@ fn retire(shared: &Shared, active: &mut Option<Active>) {
 /// directory flushed; a segment whose messages are all settled is removed.
 fn roll(shared: &Shared, directory: &Path, segment: Active) {
     let Active { first, frames, .. } = segment;
-    if let Err(error) = write_index(directory, first, &frames) {
+    #[cfg(test)]
+    let indexed = {
+        let replaced = Arc::clone(&shared.sync);
+        write_index(
+            directory,
+            first,
+            &frames,
+            &mut |handle| match lock(&replaced).as_mut() {
+                Some(replaced) => replaced(handle),
+                None => handle.sync_data(),
+            },
+        )
+    };
+    #[cfg(not(test))]
+    let indexed = write_index(directory, first, &frames, &mut |handle| handle.sync_data());
+    if let Err(error) = indexed {
         tracing::error!(target: crate::atna::targets::SPOOL,
             error = %super::super::chain(&error),
             "an audit spool segment's index could not be written; the next open reads the segment"
@@ -484,6 +503,16 @@ fn sync(shared: &Shared, directory: &Path) -> Result<(), SpoolError> {
     {
         let mut inner = lock(&shared.inner);
         inner.syncs = inner.syncs.saturating_add(1);
+        drop(inner);
+        if let Some(replaced) = lock(&shared.sync).as_mut() {
+            return File::open(directory)
+                .and_then(|handle| replaced(&handle))
+                .map_err(|source| SpoolError::Io {
+                    action: "written",
+                    path: directory.to_owned(),
+                    source,
+                });
+        }
     }
     sync_directory(directory)
 }
@@ -621,9 +650,12 @@ mod tests {
         let directory = tempfile::tempdir().expect("a directory");
         let spool = Spool::open(&directory.path().join("spool"), bounds(BOUND)).expect("it opens");
         *lock(&spool.flush) = Some(Box::new(|_handle| Ok(())));
+        *lock(&spool.sync) = Some(Box::new(|_handle| Ok(())));
         // Each round's pushes land while the writer goes back to its wait after
         // the round before, and no later push wakes a writer that missed the
-        // round's last one: a lost wake answers that push Late at BOUND.
+        // round's last one: a lost wake answers that push Late at BOUND. No
+        // flush reaches the device, the seal's at round 1024 included, so only
+        // a lost wake can keep a push waiting.
         for round in 0..ROUNDS {
             let tasks: Vec<_> = (0..PUSHERS)
                 .map(|pusher| {
@@ -785,7 +817,8 @@ mod tests {
         }
         let frames: Vec<Frame> =
             parse(&std::fs::read(file(&path, 0, OPEN)).expect("the active segment reads")).0;
-        write_index(&path, 0, &frames).expect("the index is written");
+        write_index(&path, 0, &frames, &mut |handle| handle.sync_data())
+            .expect("the index is written");
         assert!(file(&path, 0, INDEX).is_file() && file(&path, 0, OPEN).is_file());
 
         let reopened = Spool::open(&path, bounds(SLACK)).expect("it reopens");
@@ -807,7 +840,7 @@ mod tests {
             }
         }
         drop(Spool::open(&path, bounds(SLACK)).expect("it seals"));
-        write_index(&path, 0, &[]).expect("a lying index");
+        write_index(&path, 0, &[], &mut |handle| handle.sync_data()).expect("a lying index");
         let reopened = Spool::open(&path, bounds(SLACK)).expect("it reopens");
         assert_eq!(2, drained(&reopened).await.len(), "read from the segment");
     }
@@ -918,7 +951,10 @@ mod tests {
                 bytes.extend_from_slice(&crc32fast::hash(message).to_be_bytes());
                 bytes.extend_from_slice(message);
             }
-            write_index(&path, first, &parse(&bytes).0).expect("its index");
+            write_index(&path, first, &parse(&bytes).0, &mut |handle| {
+                handle.sync_data()
+            })
+            .expect("its index");
             std::fs::write(file(&path, first, SEGMENT), vec![0xFF_u8; bytes.len()])
                 .expect("a segment of the indexed length whose bytes read as no frame");
             first += u64::try_from(count).expect("small");

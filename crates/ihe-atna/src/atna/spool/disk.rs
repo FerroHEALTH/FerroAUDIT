@@ -185,11 +185,13 @@ fn read_index(path: &Path, len: u64) -> Option<Vec<Frame>> {
 }
 
 /// Writes the index of the segment whose first message is `first`, its
-/// `frames`: written as a partial file, flushed to the device, and renamed.
+/// `frames`: written as a partial file, flushed to the device by `flush`, and
+/// renamed.
 pub(super) fn write_index(
     directory: &Path,
     first: u64,
     frames: &[Frame],
+    flush: &mut dyn FnMut(&File) -> std::io::Result<()>,
 ) -> Result<(), SpoolError> {
     let partial = file(directory, first, PARTIAL);
     let mut bytes = Vec::with_capacity(frames.len().saturating_mul(ENTRY).saturating_add(4));
@@ -203,7 +205,7 @@ pub(super) fn write_index(
     let mut handle = private_file(&partial)?;
     let written = handle
         .write_all(&bytes)
-        .and_then(|()| handle.sync_data())
+        .and_then(|()| flush(&handle))
         .map_err(io("written", &partial));
     drop(handle);
     if let Err(error) = written {
