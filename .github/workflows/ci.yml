@@ -22,7 +22,7 @@
 # still reports every finding.
 #
 # A merge group runs the light set: the guards without the publish dry run
-# and the MSRV build, rustfmt and cargo-deny without clippy and rustdoc, and
+# and the MSRV build, rustfmt, clippy and cargo-deny without rustdoc, and
 # every test target compiled with every feature and the unit tests run. The
 # pull request ran the full suite on the same change.
 #
@@ -261,11 +261,13 @@ jobs:
       # The crate compiles with no feature (the `user` module), with the
       # syslog sender alone, and with BALP and the FHIR Feed, so each is
       # linted.
-      - if: ${{ !cancelled() && github.event_name != 'merge_group' }}
+      # NOTE: owner decision 2026-12-09 (#450), superseding the 2026-11-25
+      # skip: clippy runs in a merge group, as two PRs green alone can fail it.
+      - if: ${{ !cancelled() }}
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
-      - if: ${{ !cancelled() && github.event_name != 'merge_group' }}
+      - if: ${{ !cancelled() }}
         run: cargo clippy --workspace --all-targets --features atna --locked -- -D warnings
-      - if: ${{ !cancelled() && github.event_name != 'merge_group' }}
+      - if: ${{ !cancelled() }}
         run: cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
       - name: rustdoc
         if: ${{ !cancelled() && github.event_name != 'merge_group' }}
