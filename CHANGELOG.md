@@ -11,13 +11,17 @@ and this project adheres to
 
 ## [Unreleased]
 
-## [0.46.0]
+## [0.46.0] - 2026-12-10
+
+`ehds-logging` moves to the openEHR model crates of the 0.11 line, so a
+product on FerroEHR's 0.11 crates carries one openEHR model. Products move
+their openEHR model crates to 0.11 and pin `=0.46.0` with them.
 
 ### Changed
 
 - Breaking: `ehds-logging` requires `openehr-rm` (and, for its tests,
   `openehr-base`) on the 0.11 line, the openEHR model crates FerroEHR
-  v6.0.0-rc8 publishes, so a product on that line builds `ehds-logging`
+  v6.0.0-rc9 publishes, so a product on that line builds `ehds-logging`
   beside them and carries one openEHR model. Under the `witness` feature the
   `AccessLogCheckpoint` the witness takes and returns is that of
   `openehr-rm` 0.11; a product moves its openEHR model crates to 0.11 and
