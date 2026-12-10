@@ -1310,7 +1310,7 @@ dependencies = [
 
 [[package]]
 name = "ehds-logging"
-version = "0.45.0"
+version = "0.46.0"
 dependencies = [
  "async-trait",
  "base64 0.23.1",
@@ -2143,7 +2143,7 @@ dependencies = [
 
 [[package]]
 name = "ihe-atna"
-version = "0.45.0"
+version = "0.46.0"
 dependencies = [
  "async-trait",
  "base64 0.23.1",
@@ -2699,9 +2699,9 @@ checksum = "c08d65885ee38876c4f86fa503fb49d7b507c2b62552df7c70b2fce627e06381"
 
 [[package]]
 name = "openehr-base"
-version = "0.8.0"
+version = "0.11.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bb104eb057606de1215d6b272ef108a7ab138f61837fc0be4f313a95099a4841"
+checksum = "dd7967d8a23bcb30dcb4418f68a54b8507d13b5b6c866772819a882ab229fe2b"
 dependencies = [
  "serde",
  "serde_json",
@@ -2711,9 +2711,9 @@ dependencies = [
 
 [[package]]
 name = "openehr-rm"
-version = "0.8.0"
+version = "0.11.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a44d3523d1ed77666d76c49ad2ea2642c5ddf20bb04719e8b95a568deb7ba236"
+checksum = "94c075a37b83e1ba7912f540a52dde8ed5d8cc6b186c8f7abdb6cfc7fd891567"
 dependencies = [
  "openehr-base",
  "rust_decimal",
@@ -2886,7 +2886,7 @@ checksum = "9b4f627cb1b25917193a259e49bdad08f671f8d9708acfd5fe0a8c1455d87220"
 
 [[package]]
 name = "perf-arr"
-version = "0.45.0"
+version = "0.46.0"
 dependencies = [
  "async-trait",
  "axum",
@@ -4126,7 +4126,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
 dependencies = [
  "fastrand",
- "getrandom 0.3.4",
+ "getrandom 0.4.3",
  "once_cell",
  "rustix",
  "windows-sys 0.61.2",
