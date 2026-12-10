@@ -11,6 +11,18 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [0.46.0]
+
+### Changed
+
+- Breaking: `ehds-logging` requires `openehr-rm` (and, for its tests,
+  `openehr-base`) on the 0.11 line, the openEHR model crates FerroEHR
+  v6.0.0-rc8 publishes, so a product on that line builds `ehds-logging`
+  beside them and carries one openEHR model. Under the `witness` feature the
+  `AccessLogCheckpoint` the witness takes and returns is that of
+  `openehr-rm` 0.11; a product moves its openEHR model crates to 0.11 and
+  its pin to `=0.46.0` together (#459).
+
 ## [0.45.0] - 2026-12-08
 
 `ehds-logging` admits the openEHR model crates of the 0.9 line beside 0.8,
@@ -1987,7 +1999,8 @@ FerroFED with its tests, and the repository setup. A product that used
   specification guard, CodeQL, Scorecard, Dependabot, and the release lane
   with crates.io Trusted Publishing.
 
-[Unreleased]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.45.0...HEAD
+[Unreleased]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.46.0...HEAD
+[0.46.0]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.45.0...v0.46.0
 [0.45.0]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.44.1...v0.45.0
 [0.44.1]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.44.0...v0.44.1
 [0.44.0]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.43.0...v0.44.0
