@@ -11,7 +11,11 @@ and this project adheres to
 
 ## [Unreleased]
 
-## [0.47.0]
+## [0.47.0] - 2026-12-11
+
+`ehds-logging` moves to the openEHR model crates of the 0.13 line, so a
+product on the 0.13 crates carries one openEHR model. Products move their
+openEHR model crates to 0.13 and pin `=0.47.0` with them.
 
 ### Changed
 
