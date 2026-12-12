@@ -1,12 +1,12 @@
 # SPDX-FileCopyrightText: Cadasto B.V.
-# SPDX-License-Identifier: BUSL-1.1
+# SPDX-License-Identifier: MIT OR Apache-2.0
 [package]
 name = "ehds-logging"
 description = "The European logging software component of an EHR system under Regulation (EU) 2025/327: the Annex II 3.2 access record, the Article 14(1) categories and the map that classifies an access, and the record written as an IHE BALP AuditEvent"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-license.workspace = true
+license = "MIT OR Apache-2.0"
 repository.workspace = true
 homepage.workspace = true
 authors.workspace = true
@@ -15,7 +15,7 @@ readme = "README.md"
 keywords = ["ehds", "audit", "logging", "health", "balp"]
 categories = ["science"]
 publish = true
-include = ["src/**", "README.md"]
+include = ["src/**", "README.md", "LICENSE-MIT", "LICENSE-APACHE"]
 
 # One crate for the logging component the Regulation defines, with one feature
 # per record format (no specification governs this: our own design). The crate

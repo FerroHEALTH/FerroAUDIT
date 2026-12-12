@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! The bytes an exchange is written as, held to the bytes pinned for the
 //! same exchange under `rendering/`: each exchange fills

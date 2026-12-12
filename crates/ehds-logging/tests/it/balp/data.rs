@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! The data a read, create, update or delete accessed (`entity:data`, BALP
 //! 1.1.4): a literal reference to a FHIR resource is `what.reference`, and

@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! The forwarder ends every syslog connection it leaves with a TLS
 //! `close_notify` (RFC 5425 §4.4): the connection open when it is stopped,

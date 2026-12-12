@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! The Audit Record Repository (feature `arr`): ITI-20 received over syslog
 //! and the FHIR Feed from this crate's own forwarders, and ITI-81 answered

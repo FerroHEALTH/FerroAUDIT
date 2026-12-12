@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! The emergency mark (Regulation (EU) 2025/327 Art 11(5)): a declared
 //! purpose of use marks an access only when the accessor declared exactly

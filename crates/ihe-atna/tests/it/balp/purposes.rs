@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! Where a record carries the purposes of use of the user an exchange was
 //! made for: at the `agent:user` `purposeOfUse` (BALP 1.1.4), and once each

@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! The receiving side of ITI-20 over syslog: RFC 5425 octet-counted frames
 //! over TLS, each an RFC 5424 message carrying a DICOM audit message (ITI

@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! A semantic transformation, written as an entity of its own on the access
 //! record of the access that applied it (eHealth Network General Guidelines

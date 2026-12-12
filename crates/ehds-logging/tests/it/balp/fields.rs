@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! The logging fields an assessor checks, each held to the BALP element the
 //! record writes it to: the five points of Regulation (EU) 2025/327 Annex

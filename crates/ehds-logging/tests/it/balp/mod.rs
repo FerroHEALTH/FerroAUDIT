@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! An access record written as a BALP `AuditEvent` (BALP 1.1.4): the pattern
 //! of its action, the person with the professional, the assurance level and

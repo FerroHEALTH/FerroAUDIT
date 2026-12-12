@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! The person's own access trail under a hold (Regulation (EU) 2025/327 Art
 //! 3(3), Art 9): a record about a held resource is left out of the person's

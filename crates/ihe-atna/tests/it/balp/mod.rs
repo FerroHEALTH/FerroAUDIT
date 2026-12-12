@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! BALP: the `AuditEvent` an exchange is written as; the ATX: FHIR Feed that
 //! sends it (the `RESTful` ATNA supplement, ITI TF-2 §3.20.4.2); the hygiene

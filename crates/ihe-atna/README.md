@@ -1,5 +1,5 @@
 <!-- SPDX-FileCopyrightText: Cadasto B.V. -->
-<!-- SPDX-License-Identifier: BUSL-1.1 -->
+<!-- SPDX-License-Identifier: MIT OR Apache-2.0 -->
 
 # ihe-atna
 
@@ -191,7 +191,12 @@ feature) `fhir_base`, the URL of an interaction under a FHIR base.
 
 ## Licence
 
-Business Source License 1.1 (`LICENSE` in the repository): free for every
-non-production use and for non-commercial production use; a commercial
-licence for other production use; Apache License 2.0 four years after each
-version. Source: <https://github.com/FerroHEALTH/FerroAUDIT>.
+Licensed under either of the MIT License (`LICENSE-MIT`) or the Apache
+License, Version 2.0 (`LICENSE-APACHE`), at your option, from 0.48.1 on.
+Versions before 0.48.1 were published under the Business Source License 1.1.
+Source: <https://github.com/FerroHEALTH/FerroAUDIT>.
+
+Unless you explicitly state otherwise, any contribution intentionally
+submitted for inclusion in the work by you, as defined in the Apache-2.0
+license, shall be dual licensed as above, without any additional terms or
+conditions.

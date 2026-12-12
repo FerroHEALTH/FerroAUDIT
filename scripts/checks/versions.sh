@@ -29,16 +29,71 @@
 #                        of a corpus row in the row that names the corpus.
 #   5. the crate         the matrix names the [workspace.package] version of
 #                        Cargo.toml and its release tag.
-#   6. the licence       no first-party file claims a licence other than
-#                        BUSL-1.1 in its SPDX header; the vendored trees are
+#   6. the licence       every file of the open crates (ihe-atna and
+#                        ehds-logging) claims MIT OR Apache-2.0 in its SPDX
+#                        header, their manifests name it and ship both
+#                        licence texts, and every other first-party file
+#                        claims BUSL-1.1; the vendored trees are
 #                        third-party material and are left out.
 #
 # Usage:
 #   scripts/checks/versions.sh
+#   scripts/checks/versions.sh --self-test
 #
 # Requires: shasum, git.
 
 set -euo pipefail
+
+# The crate directories under the crate licence (owner decision 2026-12-12);
+# every other first-party file is under the project licence.
+open_crates=(crates/ihe-atna crates/ehds-logging)
+
+# The licence a first-party path must claim: $2 in an open crate, else $3.
+licence_of() {
+  local path="$1" open="$2" project="$3" dir
+  for dir in "${open_crates[@]}"; do
+    if [[ "$path" == "$dir/"* ]]; then
+      printf '%s\n' "$open"
+      return
+    fi
+  done
+  printf '%s\n' "$project"
+}
+
+# The SPDX expression a file claims, without a closing comment marker.
+claim_of() {
+  grep -m1 -oE 'SPDX-License-Identifier: .*' "$1" |
+    sed -E 's/^SPDX-License-Identifier: //; s/[[:space:]]*(-->|\*\/)?[[:space:]]*$//' || true
+}
+
+if [[ "${1:-}" == "--self-test" ]]; then
+  scratch="$(mktemp -d)"
+  trap 'rm -rf "$scratch"' EXIT
+  open="MIT OR Apache-2.0" project="BUSL-1.1" failed=0
+  verdict() {
+    local want="$1" path="$2" header="$3" got
+    printf '%s\n' "$header" > "$scratch/file"
+    got="$(claim_of "$scratch/file")"
+    if [[ "$got" == "$(licence_of "$path" "$open" "$project")" ]]; then got=pass; else got=fail; fi
+    if [[ "$got" != "$want" ]]; then
+      echo "versions self-test: $path with '$header' gave $got, want $want" >&2
+      failed=1
+    fi
+  }
+  verdict pass crates/ihe-atna/src/lib.rs '// SPDX-License-Identifier: MIT OR Apache-2.0'
+  verdict pass crates/ehds-logging/README.md '<!-- SPDX-License-Identifier: MIT OR Apache-2.0 -->'
+  verdict fail crates/ihe-atna/src/lib.rs '// SPDX-License-Identifier: BUSL-1.1'
+  verdict fail crates/ehds-logging/src/lib.rs '// SPDX-License-Identifier: MIT'
+  verdict fail crates/ehds-logging/src/lib.rs '// SPDX-License-Identifier: Apache-2.0'
+  verdict pass tools/perf-arr/src/main.rs '// SPDX-License-Identifier: BUSL-1.1'
+  verdict fail tools/perf-arr/src/main.rs '// SPDX-License-Identifier: MIT OR Apache-2.0'
+  verdict fail scripts/checks/versions.sh '# SPDX-License-Identifier: MIT OR Apache-2.0'
+  verdict fail crates/ihe-atna-extra/src/lib.rs '// SPDX-License-Identifier: MIT OR Apache-2.0'
+  verdict fail crates/other/src/lib.rs '// SPDX-License-Identifier: MIT OR Apache-2.0'
+  [[ "$failed" -eq 0 ]] || exit 1
+  echo "versions self-test: OK"
+  exit 0
+fi
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$root"
@@ -271,12 +326,32 @@ ok "the crates at $manifest, as Cargo.toml has them"
 
 # ---- 6. the licence ---------------------------------------------------------
 licence="$(awk '{ print $1; exit }' <<< "$(corpus_pin_cell "Project licence")")"
+crate_licence="$(corpus_pin_cell "Crate licence")"
+crate_licence="${crate_licence%%,*}"
 while IFS= read -r path; do
-  claimed="$(grep -m1 -oE 'SPDX-License-Identifier: [A-Za-z0-9.+-]+' "$path" | cut -d' ' -f2 || true)"
-  [[ -z "$claimed" ]] || [[ "$claimed" = "$licence" ]] ||
-    fail "$path claims $claimed, the project licence is $licence"
+  claimed="$(claim_of "$path")"
+  want="$(licence_of "$path" "$crate_licence" "$licence")"
+  [[ -z "$claimed" ]] || [[ "$claimed" = "$want" ]] ||
+    fail "$path claims $claimed, its licence is $want"
 done < <(git ls-files -z | tr '\0' '\n' | grep -v '^docs/specs/' | grep -v '^LICENSE$')
-ok "every first-party SPDX header names $licence"
+ok "every first-party SPDX header names $crate_licence in the open crates and $licence elsewhere"
+for dir in "${open_crates[@]}"; do
+  grep -qxF "license = \"$crate_licence\"" "$dir/Cargo.toml" ||
+    fail "$dir/Cargo.toml does not set license = \"$crate_licence\""
+  for text in LICENSE-MIT LICENSE-APACHE; do
+    [[ -f "$dir/$text" ]] || fail "$dir has no $text"
+    grep -E '^include = ' "$dir/Cargo.toml" | grep -qF "\"$text\"" ||
+      fail "$dir/Cargo.toml does not package $text"
+  done
+done
+while IFS= read -r manifest_path; do
+  case "${manifest_path%/Cargo.toml}" in
+    crates/ihe-atna | crates/ehds-logging) ;;
+    *) grep -qE '^license = ' "$manifest_path" &&
+      fail "$manifest_path sets its own license; only the open crates leave the workspace licence" ;;
+  esac
+done < <(git ls-files '*/Cargo.toml')
+ok "the open crates name $crate_licence and ship both texts; every other manifest inherits $licence"
 
 if [[ "$failures" -gt 0 ]]; then
   printf 'versions: %d failure(s)\n' "$failures" >&2

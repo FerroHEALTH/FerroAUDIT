@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! Retrieve ATNA Audit Event [ITI-81] (feature `retrieve`): the query an Audit
 //! Consumer sends, and the `searchset` Bundle and the refusal an Audit Record

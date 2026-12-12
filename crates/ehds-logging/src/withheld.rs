@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! The records a person does not see yet: access records about a resource
 //! held from the person under Regulation (EU) 2025/327 Art 3(3).

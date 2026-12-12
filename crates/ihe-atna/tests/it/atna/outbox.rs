@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! A forwarder over a caller's own durable store: ITI TF-2 §3.20.4.1.1 has a
 //! sender store a record and send it when it can, and where it stores it is

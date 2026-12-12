@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! Mutual TLS to an Audit Record Repository: the client identity a product
 //! puts in the rustls configuration it hands `Repository::tls` is what the

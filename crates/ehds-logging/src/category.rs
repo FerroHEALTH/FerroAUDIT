@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! The categories of personal electronic health data an access record names
 //! (Regulation (EU) 2025/327 Annex II 3.2(c)).

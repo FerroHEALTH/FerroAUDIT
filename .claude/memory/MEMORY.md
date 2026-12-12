@@ -15,9 +15,11 @@
   retrieving) and `ehds-logging` (the EHDS access record); every product
   audits through it; owner 2026-10-20 and 2026-10-25
 - [Crate name and licence](crate-name.md): the crate is `ihe-atna`, named
-  for its specification, under BUSL-1.1; Trusted Publishing from 0.1.0
-- [Licence: BUSL 1.1](license-busl.md): the FerroHEALTH terms, Cadasto B.V.
-  the Licensor, Apache 2.0 four years after each version
+  for its specification, under MIT OR Apache-2.0 from 0.48.1; Trusted
+  Publishing from 0.1.0
+- [Licence](license-busl.md): the two crates MIT OR Apache-2.0 from 0.48.1
+  (owner 2026-12-12); the rest BUSL 1.1, Cadasto B.V. the Licensor, Apache
+  2.0 four years after each version
 - [Products pin exactly](lockstep.md): every product pins `ihe-atna`
   exactly; a release rolls out as one pull request per product
 - [Support policy](support-newest-release-only.md): only the newest release

@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! Who accessed the data when no party here names them (Regulation (EU)
 //! 2025/327 Annex II 3.2(a), (b)): what a MyHealth@EU contact point or a

@@ -56,10 +56,9 @@ allow = [
   "CDLA-Permissive-2.0",
 ]
 confidence-threshold = 0.9
-# The project's own crates are BUSL-1.1 (LICENSE).
+# The published crates are MIT OR Apache-2.0, which the list above admits;
+# the project's tooling is BUSL-1.1 (LICENSE).
 exceptions = [
-  { allow = ["BUSL-1.1"], crate = "ihe-atna" },
-  { allow = ["BUSL-1.1"], crate = "ehds-logging" },
   { allow = ["BUSL-1.1"], crate = "perf-arr" },
   # The family's SMART crate, the same Licensor's code (test-only).
   { allow = ["BUSL-1.1"], crate = "ferrohealth-smart" },

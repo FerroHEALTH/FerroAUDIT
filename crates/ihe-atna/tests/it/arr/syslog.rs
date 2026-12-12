@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! ITI-20 received over RFC 5425 TLS (ITI TF-2 §3.20.4.1): the messages this
 //! crate's syslog forwarder sends arrive in the store as the `AuditEvent`

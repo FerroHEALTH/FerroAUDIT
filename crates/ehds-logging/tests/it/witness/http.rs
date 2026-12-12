@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! The witness's HTTP surface: each deposit outcome answered with its
 //! status and body, the fetch's query read, paged and refused, and each

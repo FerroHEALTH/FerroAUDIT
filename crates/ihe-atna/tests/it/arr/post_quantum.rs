@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! The post-quantum key exchange of both transports: a syslog sender and
 //! the receiver over RFC 5425 TLS (ITI TF-2 §3.20.4.1), and the ATX FHIR

@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! The ATX: FHIR Feed received (ITI TF-2 §3.20.4.2 to §3.20.4.5): a
 //! `create` in JSON and in XML, a `batch` answered entry by entry, each

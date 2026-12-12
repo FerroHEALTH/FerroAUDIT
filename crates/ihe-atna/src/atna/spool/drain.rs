@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! The drain's side of a spool: finding a stored message, reading it,
 //! settling it as delivered or quarantined, and removing a segment once all

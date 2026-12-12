@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! The category map a deployment declares: every category names an Art 14(1)
 //! category or a declared national one, `none` is written as such, and the

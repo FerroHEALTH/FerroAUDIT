@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! Whom an audited exchange is made for: a user the client authenticated by
 //! an OAuth 2.0 access token, or the client's own system with no user.

@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! The access record written as a DICOM PS3.15 A.5 audit message (feature
 //! `atna`), from the same exchange as its BALP record by the `RESTful` ATNA

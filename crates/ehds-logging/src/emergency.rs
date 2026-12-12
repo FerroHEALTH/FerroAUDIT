@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! Emergency access: an access the accessor declared, through its purpose of
 //! use, as made to protect the vital interests of the data subject.

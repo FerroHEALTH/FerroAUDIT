@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! The category map's `ARCHETYPE_ID` check against the archetype-id parser of
 //! `openehr-base`, the family's other reading of the same grammar.

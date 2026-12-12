@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! The names a record's renderings write: the entities the BALP record adds
 //! and the `detail` entries they carry, which the DICOM message writes as

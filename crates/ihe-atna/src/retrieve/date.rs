@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! The `date` parameter of ITI-81 (`RESTful` ATNA supplement, §3.81.4.1.2.1):
 //! a prefix and a FHIR date value, and the interval of `recorded` instants it

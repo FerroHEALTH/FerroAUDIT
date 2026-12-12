@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! The connection to an Audit Record Repository: syslog over TLS (RFC 5425),
 //! the transport ITI TF-2 §3.20.4.1.2.1.1 recommends.

@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! The DICOM PS3.15 Annex A.5 `AuditMessage`, the XML an ITI-20 syslog
 //! message carries (ITI TF-2 §3.20.4.1.2).

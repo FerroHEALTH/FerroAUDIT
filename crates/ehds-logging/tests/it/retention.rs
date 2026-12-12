@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! How long a record is kept (Regulation (EU) 2025/327 Art 9(2), Annex II
 //! 3.4): never under three years from the date of access, the longest its

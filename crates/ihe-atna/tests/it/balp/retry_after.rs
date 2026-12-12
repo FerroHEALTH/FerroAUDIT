@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! A FHIR Feed repository that answers `503` (RFC 9110 §15.6.4) or `429`
 //! (RFC 6585 §4) with `Retry-After` (RFC 9110 §10.2.3) names the wait before

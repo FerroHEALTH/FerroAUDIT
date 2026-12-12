@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! The escape every value an audit record carries goes through before it is
 //! written, in the DICOM PS3.15 message and in the BALP `AuditEvent` alike.

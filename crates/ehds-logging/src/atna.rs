@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! An access record written as a DICOM PS3.15 A.5 audit message (feature
 //! `atna`), the form an ITI-20 syslog message carries.

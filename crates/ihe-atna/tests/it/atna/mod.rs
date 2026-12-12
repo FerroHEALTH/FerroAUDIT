@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! ATNA, ITI-20 Record Audit Event: the spool a sender stores into when it
 //! cannot reach its repository (ITI TF-2 §3.20.4.1.1), and the forwarder

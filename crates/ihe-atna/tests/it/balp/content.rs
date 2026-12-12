@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! What a record writes beyond its pattern's fixed codings: a subtype known
 //! only at run time, the DICOM event codes, the major-failure outcome and
