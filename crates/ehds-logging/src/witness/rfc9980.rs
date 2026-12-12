@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! A [`ProofCheck`] that holds a checkpoint only when its `proof` is an
 //! RFC 9980 ML-DSA-65+Ed25519 signature by a certificate its system is

@@ -60,14 +60,17 @@ FerroHEALTH/FerroEHR pins.
 
 | Item | Pin | Repeated in |
 |---|---|---|
-| Project licence | BUSL-1.1 | `LICENSE`, `NOTICE`, the SPDX header of every first-party file, the `license` field of the workspace manifest |
+| Project licence | BUSL-1.1 | `LICENSE`, `NOTICE`, the SPDX header of every first-party file outside the two crates, the `license` field of the workspace manifest |
+| Crate licence | MIT OR Apache-2.0, for `crates/ihe-atna` and `crates/ehds-logging` from 0.48.1 | `NOTICE`, the SPDX header of every file of the two crates, the `license` field of their manifests, their `LICENSE-MIT` and `LICENSE-APACHE` |
 
 `LICENSE` names Apache License 2.0 as a licence of its own, as the Change
-License four years after each version. `ihe-atna` and `ehds-logging` are
-hand-written code that implements the specifications above, so both are
-under BUSL-1.1 like the rest of the family's own code; only generator-emitted code is published under
-Apache-2.0 elsewhere in the family. `scripts/checks/versions.sh` fails on an
-Apache-2.0 or MIT claim in a first-party file.
+License four years after each version. By the owner's decision of
+2026-12-12, `ihe-atna` and `ehds-logging` are under MIT OR Apache-2.0 from
+0.48.1 on; the versions published before it stay under BUSL-1.1 as they
+were published. The rest of the repository stays BUSL-1.1.
+`scripts/checks/versions.sh` fails when a file of the two crates claims
+anything but MIT OR Apache-2.0, and when any other first-party file claims
+anything but BUSL-1.1.
 
 Vendored material keeps its upstream terms, recorded beside each vendored tree
 in its `PROVENANCE.md`: CC BY 4.0 for the BALP package and pages, the IHE
@@ -83,7 +86,7 @@ Legal Provisions for the RFCs, and Auteurswet Art. 11 for the Dutch acts.
 | Rust toolchain | 1.99.1, profile `minimal`, components `rustfmt` and `clippy` | `rust-toolchain.toml` |
 | Rust edition | 2024 | `Cargo.toml` `[workspace.package] edition`, `rustfmt.toml` |
 | MSRV | 1.98, the FerroHEALTH family floor (the pinned toolchain's release minus one), checked on every pull request by the MSRV steps of the `guards` job with no feature, with `atna` and with every feature | `Cargo.toml` `[workspace.package] rust-version`, `.github/workflows/ci.yml` (reads it from the manifest) |
-| `ihe-atna`, `ehds-logging` | 0.48.0, the workspace version both crates inherit, the release tag `v0.48.0` and the `CHANGELOG.md` section | `Cargo.toml` `[workspace.package] version` (held to this row by `scripts/checks/versions.sh`), `Cargo.lock`, `CHANGELOG.md` (held together by `scripts/checks/crate-version-guard.sh`) |
+| `ihe-atna`, `ehds-logging` | 0.48.1, the workspace version both crates inherit, the release tag `v0.48.1` and the `CHANGELOG.md` section | `Cargo.toml` `[workspace.package] version` (held to this row by `scripts/checks/versions.sh`), `Cargo.lock`, `CHANGELOG.md` (held together by `scripts/checks/crate-version-guard.sh`) |
 | Third-party crates | the `[workspace.dependencies]` table, each version checked against crates.io on 2026-10-20 | `Cargo.toml`, `Cargo.lock` |
 
 ## HL7 FHIR Validator (the BALP validation lane, never committed)

@@ -170,8 +170,10 @@ the Clippy book.
 
 ## Deviations from the API Guidelines (deliberate)
 
-- **C-PERMISSIVE is not followed: the Business Source License 1.1 for the
-  project's own code** (the owner's decision, 2026-09-04, as FerroEHR and
+- **C-PERMISSIVE is followed by the two crates only:** `ihe-atna` and
+  `ehds-logging` are MIT OR Apache-2.0 from 0.48.1 (owner decision
+  2026-12-12). The rest of the project's own code is under **the Business
+  Source License 1.1** (the owner's decision, 2026-09-04, as FerroEHR and
   FerroTERM): free for non-production and non-commercial production use, a
   commercial licence for other production use, Apache 2.0 four years after
   each version. Vendored third-party material keeps its upstream terms

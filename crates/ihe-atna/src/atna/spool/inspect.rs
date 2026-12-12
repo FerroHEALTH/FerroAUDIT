@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! Checking that a spool would open in a directory, writing nothing, for a
 //! configuration check that runs where the spool's volume is not mounted. No

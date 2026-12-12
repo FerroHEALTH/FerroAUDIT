@@ -80,17 +80,20 @@ open a public issue for a security problem.
 
 ## Licensing of contributions
 
-FerroAUDIT's own code is licensed under the Business Source License 1.1
-([`LICENSE`](LICENSE)). These are the terms the family book states for every
+The crates `ihe-atna` and `ehds-logging` are licensed under MIT OR
+Apache-2.0 (`LICENSE-MIT` and `LICENSE-APACHE` in each crate directory, owner
+decision 2026-12-12); the rest of FerroAUDIT's own code is licensed under the
+Business Source License 1.1 ([`LICENSE`](LICENSE)). These are the terms the family book states for every
 FerroHEALTH product
 ([Contributions](https://ferrohealth.eu/docs/licensing.html#contributions)).
 By opening a pull request you:
 
 1. certify that you wrote it, or otherwise have the right to submit it under
    these terms;
-2. license it under the Business Source License 1.1 as applied to the version
-   it lands in, including that version's Change License, so it becomes Apache
-   2.0 with the rest of that version; and
+2. license it under MIT OR Apache-2.0 when it lands in `crates/ihe-atna` or
+   `crates/ehds-logging`, and otherwise under the Business Source License 1.1
+   as applied to the version it lands in, including that version's Change
+   License, so it becomes Apache 2.0 with the rest of that version; and
 3. grant the Licensor named in `LICENSE`, Cadasto B.V., a perpetual,
    irrevocable, worldwide, royalty-free, transferable right to use, reproduce,
    modify, distribute, sublicense and relicense the contribution as part of

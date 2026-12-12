@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! Every string the `AuditEvent` carries is escaped as the DICOM message's
 //! are (`ihe_atna::escape`), so a JSON reader that decodes the record meets

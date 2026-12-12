@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! The HTTP surface of the witness: the deposit of one checkpoint and the
 //! fetch of the held checkpoints of one system, answered as the product's

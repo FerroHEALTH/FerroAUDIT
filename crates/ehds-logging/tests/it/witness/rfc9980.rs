@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! The witness's RFC 9980 proof check: a checkpoint signed with an
 //! ML-DSA-65+Ed25519 key of its system is held, and a classical signature,

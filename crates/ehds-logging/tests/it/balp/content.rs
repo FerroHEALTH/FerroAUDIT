@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! What a record writes of an accessor with no OAuth identity, its roles
 //! and its token, an origin of stored data, a patient namespace that is no

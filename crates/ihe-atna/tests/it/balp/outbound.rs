@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! The FHIR Feed repository the tests reach: `ferrohealth-smart`'s
 //! `OutboundClient` as the feed's `FeedClient`, the way a product writes it,

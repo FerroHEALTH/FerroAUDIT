@@ -11,6 +11,21 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [0.48.1] - 2026-12-12
+
+`ihe-atna` and `ehds-logging` move to the dual licence MIT OR Apache-2.0.
+The code is that of 0.48.0; products move their pin to `=0.48.1` to take
+the crates under the new terms.
+
+### Changed
+
+- `ihe-atna` and `ehds-logging` are licensed under MIT OR Apache-2.0 from
+  this version on, by the owner's decision of 2026-12-12: each crate ships
+  `LICENSE-MIT` and `LICENSE-APACHE`, its manifest names the dual licence,
+  and every file in it carries the new SPDX header. Versions before 0.48.1
+  stay under BUSL-1.1 as they were published; the repository's tooling
+  stays BUSL-1.1 (#467).
+
 ## [0.48.0] - 2026-12-12
 
 `ehds-logging` moves to the openEHR model crates of the 0.14 line, so a
@@ -2035,7 +2050,8 @@ FerroFED with its tests, and the repository setup. A product that used
   specification guard, CodeQL, Scorecard, Dependabot, and the release lane
   with crates.io Trusted Publishing.
 
-[Unreleased]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.48.0...HEAD
+[Unreleased]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.48.1...HEAD
+[0.48.1]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.48.0...v0.48.1
 [0.48.0]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.47.0...v0.48.0
 [0.47.0]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.46.0...v0.47.0
 [0.46.0]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.45.0...v0.46.0

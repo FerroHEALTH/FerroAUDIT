@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! Where access records go: a store the deployment reviews them in, or a
 //! connection to external software that does (Regulation (EU) 2025/327

@@ -5,7 +5,7 @@
 
 `crates/ihe-atna` and `crates/ehds-logging` are published on crates.io under
 their directory names so the FerroHEALTH products can depend on them. Both
-are BUSL-1.1, and `ehds-logging` pins `ihe-atna` exactly at the workspace
+are MIT OR Apache-2.0 from 0.48.1 (owner decision 2026-12-12), and `ehds-logging` pins `ihe-atna` exactly at the workspace
 version.
 Published versions are immutable, so version hygiene is a hard rule.
 

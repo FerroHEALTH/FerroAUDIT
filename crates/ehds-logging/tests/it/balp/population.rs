@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! A population access (Regulation (EU) 2025/327 Art 9(1)): a query over
 //! many patients' data whose record names none of them states its scope in

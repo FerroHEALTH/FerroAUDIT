@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! The receiving side of the ATX: FHIR Feed (ITI TF-2 §3.20.4.2 to
 //! §3.20.4.5, `RESTful` ATNA Rev. 3.6): the `create` of one `AuditEvent` and

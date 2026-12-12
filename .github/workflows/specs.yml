@@ -34,6 +34,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: The licence check refuses every claim outside its crate list
+        run: bash scripts/checks/versions.sh --self-test
       - name: Every pin agrees with docs/VERSIONS.md and every vendored byte with its provenance
         run: bash scripts/checks/versions.sh
       - name: Every eHDSI specification the owner supplied matches its sha256 pin

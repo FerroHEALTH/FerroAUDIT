@@ -15,9 +15,9 @@ SMART crates in the same way, beside its authorization server.
 FerroAUDIT in prose, `ihe-atna` in identifiers. The repository, the crate
 name and its licence are the owner's decision of 2026-10-20
 (FerroHEALTH/FerroFED#367): the crate takes its specification's name, never
-a product's, and it is BUSL-1.1 because it is hand-written code that
-implements a specification (`.claude/memory/crate-name.md`,
-`.claude/memory/license-busl.md`).
+a product's (`.claude/memory/crate-name.md`). Both crates are under MIT OR
+Apache-2.0 from 0.48.1 by the owner's decision of 2026-12-12; the rest of
+the repository is BUSL-1.1 (`.claude/memory/license-busl.md`).
 
 ## What the library is
 
@@ -153,11 +153,18 @@ the oracle, pinned in `docs/VERSIONS.md` and held to their provenance by
 
 ## Licence
 
-Business Source License 1.1 (`LICENSE`, `NOTICE`), Licensor Cadasto B.V.,
-Change License Apache 2.0 four years after each version; every first-party
-file carries `SPDX-FileCopyrightText: Cadasto B.V.` and
-`SPDX-License-Identifier: BUSL-1.1`. The vendored specifications keep their
-upstream terms, recorded beside them.
+The two crates, `crates/ihe-atna` and `crates/ehds-logging`, are under MIT OR
+Apache-2.0 from 0.48.1 on (owner decision 2026-12-12): each crate directory
+carries `LICENSE-MIT` and `LICENSE-APACHE`, packaged with the crate, its
+manifest sets `license = "MIT OR Apache-2.0"`, and every file in it carries
+`SPDX-License-Identifier: MIT OR Apache-2.0`. Versions published before
+0.48.1 stay BUSL-1.1 as published. Everything else is under the Business
+Source License 1.1 (`LICENSE`, `NOTICE`), Licensor Cadasto B.V., Change
+License Apache 2.0 four years after each version, with
+`SPDX-License-Identifier: BUSL-1.1`. Every first-party file carries
+`SPDX-FileCopyrightText: Cadasto B.V.`; `scripts/checks/versions.sh` holds
+each file to its licence. The vendored specifications keep their upstream
+terms, recorded beside them.
 
 ## Working discipline (`.claude/`)
 

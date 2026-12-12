@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! A write the data subject inserted (Regulation (EU) 2025/327 Art 5),
 //! marked in an entity of its own.

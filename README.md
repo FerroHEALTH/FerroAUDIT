@@ -14,7 +14,7 @@
 **Project**<br>
 [![Release](https://img.shields.io/github/v/release/FerroHEALTH/FerroAUDIT?sort=semver&logo=github&label=release)](https://github.com/FerroHEALTH/FerroAUDIT/releases/latest)
 [![CI](https://img.shields.io/github/actions/workflow/status/FerroHEALTH/FerroAUDIT/ci.yml?branch=main&logo=githubactions&logoColor=white&label=CI)](https://github.com/FerroHEALTH/FerroAUDIT/actions/workflows/ci.yml)
-[![License: BUSL-1.1](https://img.shields.io/badge/License-BUSL--1.1-blue?logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgZD0iTTEyIDN2MThNNyAyMWgxME00IDdoMTZNNCA3TDEgMTRhMyAzIDAgMCAwIDYgMFpNMjAgN2wtMyA3YTMgMyAwIDAgMCA2IDBaIi8%2BPC9zdmc%2B)](LICENSE)
+[![License: MIT OR Apache-2.0](https://img.shields.io/badge/License-MIT%20OR%20Apache--2.0-blue?logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgZD0iTTEyIDN2MThNNyAyMWgxME00IDdoMTZNNCA3TDEgMTRhMyAzIDAgMCAwIDYgMFpNMjAgN2wtMyA3YTMgMyAwIDAgMCA2IDBaIi8%2BPC9zdmc%2B)](#licence)
 [![Docs](https://img.shields.io/docsrs/ihe-atna?logo=docsdotrs&label=docs.rs)](https://docs.rs/ihe-atna)
 
 **Quality and security**<br>
@@ -127,8 +127,8 @@ The crates need Rust 1.98 or newer (edition 2024). Pin the versions
 exactly, as every FerroHEALTH product does:
 
 ```sh
-cargo add ihe-atna@=0.48.0 --features balp
-cargo add ehds-logging@=0.48.0 --features balp
+cargo add ihe-atna@=0.48.1 --features balp
+cargo add ehds-logging@=0.48.1 --features balp
 ```
 
 The release plan refuses a tag while this page or a crate README pins
@@ -216,8 +216,15 @@ decides and who reviews.
 
 ## Licence
 
-Business Source License 1.1 ([LICENSE](LICENSE), [NOTICE](NOTICE)), with
-Apache License 2.0 as the Change License four years after each version.
-Non-production use and non-commercial production use are free; the
+The crates `ihe-atna` and `ehds-logging` are licensed under either of the
+[MIT License](crates/ihe-atna/LICENSE-MIT) or the
+[Apache License, Version 2.0](crates/ihe-atna/LICENSE-APACHE), at your
+option, from 0.48.1 on. Versions published before 0.48.1 stay under the
+Business Source License 1.1 they were published with.
+
+The rest of the repository (the tooling, the scripts and the documentation)
+is under the Business Source License 1.1 ([LICENSE](LICENSE),
+[NOTICE](NOTICE)), with Apache License 2.0 as the Change License four years
+after each version; the
 [licensing page](https://ferrohealth.eu/docs/licensing.html) says when you
 need a commercial licence from Cadasto B.V.

@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! The TLS connection to an Audit Record Repository: a sender that ends a
 //! connection after its last frame still delivers every frame it sent (RFC

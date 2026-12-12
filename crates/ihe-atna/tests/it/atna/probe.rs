@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! The liveness probe a sender runs before each frame on a held connection:
 //! it answers at once on a live connection, so it never caps the rate a

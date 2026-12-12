@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: Cadasto B.V.
-# SPDX-License-Identifier: BUSL-1.1
+# SPDX-License-Identifier: MIT OR Apache-2.0
 
 [package]
 name = "ihe-atna"
@@ -7,7 +7,7 @@ description = "The IHE audit trail in Rust: the ATNA Record Audit Event sender (
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-license.workspace = true
+license = "MIT OR Apache-2.0"
 repository.workspace = true
 homepage.workspace = true
 authors.workspace = true
@@ -16,7 +16,7 @@ publish = true
 readme = "README.md"
 keywords = ["ihe", "atna", "audit", "fhir", "syslog"]
 categories = ["api-bindings", "science"]
-include = ["src/**", "tests/**", "benches/**", "README.md"]
+include = ["src/**", "tests/**", "benches/**", "README.md", "LICENSE-MIT", "LICENSE-APACHE"]
 
 # One feature per layer (no specification governs this: our own design). The
 # crate depends on no product.

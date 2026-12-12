@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! BALP, the IHE Basic Audit Log Patterns 1.1.4 (feature `balp`): the FHIR R4
 //! `AuditEvent` an IHE FHIR transaction is audited as.

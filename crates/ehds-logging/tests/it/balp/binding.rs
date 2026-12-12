@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! How the recording system bound the accessor to a party (Regulation (EU)
 //! 2025/327 Annex II 3.2(a), (b)): the binding outcome, the party and its

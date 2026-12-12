@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! A value the audit message carries comes from a token, a request or a
 //! relaying gateway, so the writer escapes every one: no control character,

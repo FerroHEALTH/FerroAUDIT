@@ -656,9 +656,10 @@ the product's repository:
 The crate takes the specification's name, never a product's, as every
 published crate of the family does. It is `ihe-atna` because ATNA is the
 profile whose transaction it carries; BALP is a feature of it, since BALP's
-records travel over ATNA's FHIR Feed (BALP §1:52.1.1.1). It is under
-BUSL-1.1: hand-written code implementing a specification is BUSL in this
-family, and only generator-emitted code is Apache-2.0. `ehds-logging` takes
+records travel over ATNA's FHIR Feed (BALP §1:52.1.1.1). Both crates
+are under MIT OR Apache-2.0 from 0.48.1 on, by the owner's decision of
+2026-12-12; the versions published before it stay under BUSL-1.1, and the
+rest of the repository stays BUSL-1.1. `ehds-logging` takes
 the name of the component the Regulation defines, the European logging
 software component (Article 2(2)(o)).
 

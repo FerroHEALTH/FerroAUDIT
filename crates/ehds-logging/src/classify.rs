@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! The categories of one access, classified with the deployment's
 //! [`CategoryMap`] from the model ids of what the access delivered, read or

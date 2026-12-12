@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! A record names the patient toward the Audit Record Repository only: no
 //! `Debug` of an exchange, an entity or a written record shows an identifier,

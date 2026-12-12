@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! The security labels of a record (Regulation (EU) 2025/327 Annex II 3.4):
 //! the categories' on the `ehds-categories` entity alone, and each origin's

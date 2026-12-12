@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! A write whose caller refuses its exchange when the write is late, so the
 //! trail never holds a record of an exchange its client saw refused.

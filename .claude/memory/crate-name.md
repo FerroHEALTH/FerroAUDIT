@@ -1,6 +1,6 @@
 ---
 name: crate-name
-description: "The crate is ihe-atna (Rust path ihe_atna), named for the specification it implements and never a product, under BUSL-1.1 because it is hand-written code implementing a specification; owner 2026-10-20"
+description: "The crate is ihe-atna (Rust path ihe_atna), named for the specification it implements and never a product, under MIT OR Apache-2.0 from 0.48.1 (owner 2026-12-12, BUSL-1.1 before); owner 2026-10-20"
 metadata:
   type: project
 ---
@@ -20,10 +20,9 @@ crates.io on 2026-10-20, and the owner configured Trusted Publishing for
 FerroHEALTH/FerroAUDIT (`release.yml` and `publish-crates.yml`, environment
 `crates-io`) the same day, so Trusted Publishing takes over from `0.1.0`.
 
-**The licence is BUSL-1.1**, not the Apache-2.0 of the family's generated
-crates: hand-written code that implements a specification is BUSL, and only
-generator-emitted code (`fhir-types`, `hl7v2-types` in FerroBRIDGE) is
-Apache.
+**The licence is MIT OR Apache-2.0** from 0.48.1 on (owner decision
+2026-12-12, `license-busl.md`), the form the family's published library
+crates take; the versions before it were published under BUSL-1.1.
 
 **How to apply:** never rename the crate or the package, and never run
 `cargo publish` under another name or from outside the release lane.

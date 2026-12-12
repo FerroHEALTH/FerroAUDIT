@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! The reason a user gave for an access, read back over ITI-81 (`RESTful`
 //! ATNA Rev. 3.6 §3.81.4.2.2): kept as the `text` of the purpose from a

@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! The European logging software component of an EHR system (Regulation (EU)
 //! 2025/327 Art 2(2)(o), Art 25(1), Annex II 3.2 to 3.4).

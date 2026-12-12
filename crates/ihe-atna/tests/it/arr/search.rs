@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! ITI-81 over the repository's store (`RESTful` ATNA Rev. 3.6 §3.81.4):
 //! each search parameter of §3.81.4.1.2 matched against the element it

@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! The access record: what the logging component records "on every access
 //! event or group of events" (Regulation (EU) 2025/327 Annex II 3.2).

@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! A record of each BALP 1.1.4 pattern beside the `RESTful` ones, held to
 //! the slices of its profile and written for the HL7 FHIR Validator lane:

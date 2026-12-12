@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! The deployment's category map: which categories the data under a template
 //! or an archetype belong to (Regulation (EU) 2025/327 Annex II 3.2(c)).

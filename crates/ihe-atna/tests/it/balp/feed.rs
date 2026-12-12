@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! The ATX: FHIR Feed: each stored record is posted to `[base]/AuditEvent`
 //! as FHIR JSON (the `RESTful` ATNA supplement, ITI TF-2 §3.20.4.2), stays

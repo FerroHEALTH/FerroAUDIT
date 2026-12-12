@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! The RFC 5424 syslog message an ITI-20 audit message travels in, and the
 //! RFC 5425 §4.3 octet-counted frame it is written to a connection in.

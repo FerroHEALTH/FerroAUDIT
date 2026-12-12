@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! The regulatory metadata of an access (Xt-EHR D5.2 §7.2.7): declared once
 //! by the deployment, read from its configuration, and overridden by what a

@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! What a contact point or a federation relayed (Implementing Regulation
 //! (EU) 2026/2099 Annex Tables 1 and 2, the eHDSI SAML Profile 10.0.0 §2.3

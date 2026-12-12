@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! The priority category codes held to the vendored packages they are read
 //! from: HL7 Europe's `EEHRxFDocumentPriorityCategoryCS`

@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: Cadasto B.V.
-// SPDX-License-Identifier: BUSL-1.1
+// SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! What a repository that serves its records typed, as an ITI-81 searchset
 //! Bundle does, pays for one record: the JSON value read back into the
