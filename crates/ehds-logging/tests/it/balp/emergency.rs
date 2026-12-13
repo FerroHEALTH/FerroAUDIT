@@ -15,7 +15,7 @@ const ACT_REASON: &str = "http://terminology.hl7.org/CodeSystem/v3-ActReason";
 
 /// A record of an access whose accessor declared treatment and break the
 /// glass, the deployment declaring break the glass an emergency purpose.
-fn emergency_record() -> AccessRecord {
+pub(super) fn emergency_record() -> AccessRecord {
     let mut record = record(Action::Query, Outcome::Success);
     let glass = Purpose {
         system: Some(ACT_REASON.to_owned()),

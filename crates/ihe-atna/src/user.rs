@@ -47,6 +47,19 @@ impl OnBehalfOf {
     }
 }
 
+/// The values that identify a [`User`] and the organisation they act for.
+#[cfg(feature = "balp")]
+pub(crate) struct Identity {
+    /// `iss`.
+    pub(crate) issuer: Option<String>,
+    /// `sub`.
+    pub(crate) subject: String,
+    /// `client_id`.
+    pub(crate) client_id: Option<String>,
+    /// The organisation.
+    pub(crate) organisation: Option<String>,
+}
+
 /// A user as the verified access token names them (BALP 1.1.4 §3:5.7.5.4).
 ///
 /// `Debug` shows that a user is named and none of the values.
@@ -306,6 +319,18 @@ impl User {
     #[must_use]
     pub fn subject(&self) -> &str {
         &self.subject
+    }
+
+    /// The values that identify the user and whom they act for, taken out of
+    /// the user: what an exchange's search facts name them by.
+    #[cfg(feature = "balp")]
+    pub(crate) fn into_identity(self) -> Identity {
+        Identity {
+            issuer: self.issuer,
+            subject: self.subject,
+            client_id: self.client_id,
+            organisation: self.organisation,
+        }
     }
 
     /// Returns the client application the token was issued to

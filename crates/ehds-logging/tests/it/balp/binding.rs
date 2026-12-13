@@ -32,7 +32,7 @@ fn accessor_entity(record: &AccessRecord) -> serde_json::Value {
     (*accessor).clone()
 }
 
-fn bound_record() -> AccessRecord {
+pub(super) fn bound_record() -> AccessRecord {
     let mut record = record(Action::Read, Outcome::Success);
     record.accessor.binding = Some(bound(true));
     record.accessor.actors = vec![

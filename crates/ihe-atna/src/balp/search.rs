@@ -21,7 +21,7 @@ use super::{
 use secrecy::ExposeSecret as _;
 
 use crate::redact::REDACTED;
-use crate::user::User;
+use crate::user::{OnBehalfOf, User};
 
 /// An element of an `AuditEvent` an ITI-81 token or `address` parameter
 /// matches (`RESTful` ATNA Rev. 3.6 §3.81.4.1.2.2, FHIR R4 `AuditEvent`
@@ -114,41 +114,59 @@ impl fmt::Debug for SearchFact<'_> {
 
 impl Exchange {
     /// The [`SearchFact`]s of the `AuditEvent` of this exchange as `observer`
+    /// records it, as [`Exchange::into_search_facts`] reads them from a copy
+    /// of the exchange and the observer.
+    #[must_use]
+    pub fn search_facts(&self, observer: &Observer) -> Vec<SearchFact<'static>> {
+        self.clone().into_search_facts(observer.clone())
+    }
+
+    /// The [`SearchFact`]s of the `AuditEvent` of this exchange as `observer`
     /// records it: what [`Exchange::audit_event_resource`] writes at each
     /// [`SearchElement`], in the resource's order, with no resource written.
+    ///
+    /// The exchange's and the observer's text moves into the facts, and a
+    /// fixed code stays the `'static` text it is, so a fact allocates only
+    /// where the record's escape rewrites a value, for an IP address and for
+    /// a patient identifier.
     #[must_use]
-    pub fn search_facts<'a>(&'a self, observer: &'a Observer) -> Vec<SearchFact<'a>> {
+    pub fn into_search_facts(self, observer: Observer) -> Vec<SearchFact<'static>> {
+        let Self {
+            kind,
+            direction,
+            on_behalf,
+            entities,
+            ..
+        } = self;
         let mut facts = Vec::with_capacity(
-            self.kind
-                .subtypes
+            kind.subtypes
                 .len()
-                .saturating_add(self.entities.len().saturating_mul(3))
+                .saturating_add(entities.len().saturating_mul(3))
                 .saturating_add(8),
         );
-        facts.push(coded(SearchElement::Type, &self.kind.event_type));
+        facts.push(coded(SearchElement::Type, kind.event_type));
         facts.extend(
-            self.kind
-                .subtypes
-                .iter()
+            kind.subtypes
+                .into_iter()
                 .map(|subtype| coded(SearchElement::Subtype, subtype)),
         );
         // The agents in the order the resource writes them: the two systems, each with
         // its network when it has one, then the agents that name the user.
-        let (first, second) = match &self.direction {
-            Direction::Sent { server } => (Some(&observer.host), Some(&server.network)),
-            Direction::Received { client, endpoint } => (Some(&client.network), Some(endpoint)),
-            Direction::Decided { client } => (Some(&client.network), None),
+        let (first, second) = match direction {
+            Direction::Sent { server } => (Some(observer.host), Some(server.network)),
+            Direction::Received { client, endpoint } => (Some(client.network), Some(endpoint)),
+            Direction::Decided { client } => (Some(client.network), None),
         };
         facts.extend(first.into_iter().chain(second).map(address));
-        if let Some(user) = self.on_behalf.user() {
-            user_facts(user, self.kind.client != APPLICATION, &mut facts);
+        if let OnBehalfOf::User(user) = on_behalf {
+            user_facts(user, kind.client != APPLICATION, &mut facts);
         }
         facts.push(SearchFact::new(
             SearchElement::SourceIdentifier,
             None,
-            Some(escaped(&observer.source_id)),
+            Some(escaped(observer.source_id)),
         ));
-        for entity in &self.entities {
+        for entity in entities {
             entity_facts(entity, &mut facts);
         }
         facts
@@ -158,61 +176,70 @@ impl Exchange {
 /// The identifiers of the agents that name `user`: the user's own, their
 /// application's when `named_client` and the token names one, and their
 /// organisation's.
-fn user_facts<'a>(user: &'a User, named_client: bool, facts: &mut Vec<SearchFact<'a>>) {
-    let agent = |system: Option<&'a str>, value: &'a str| {
+fn user_facts(user: User, named_client: bool, facts: &mut Vec<SearchFact<'static>>) {
+    let agent = |system: Option<String>, value: String| {
         SearchFact::new(
             SearchElement::AgentIdentifier,
             system.map(escaped),
             Some(escaped(value)),
         )
     };
-    facts.push(agent(user.issuer(), user.subject()));
-    if named_client && let Some(client_id) = user.client_id() {
+    let identity = user.into_identity();
+    facts.push(agent(identity.issuer, identity.subject));
+    if named_client && let Some(client_id) = identity.client_id {
         facts.push(agent(None, client_id));
     }
-    if let Some(organisation) = user.organisation() {
+    if let Some(organisation) = identity.organisation {
         facts.push(agent(None, organisation));
     }
 }
 
-// The codings an entity form fixes, as statics a fact may borrow from: a `Coded` constant
-// carries a `Cow`, so a reference to one is a temporary.
-static QUERY_TYPE: Coded = SYSTEM_OBJECT;
-static QUERY: Coded = QUERY_ROLE;
-static PATIENT_TYPE: Coded = PERSON;
-static PATIENT: Coded = PATIENT_ROLE;
+// The codings an entity form fixes.
+const QUERY_TYPE: Coded = SYSTEM_OBJECT;
+const QUERY: Coded = QUERY_ROLE;
+const PATIENT_TYPE: Coded = PERSON;
+const PATIENT: Coded = PATIENT_ROLE;
 
 /// An entity's `what.identifier`, its system and its value, when it has one.
-type Identified<'a> = Option<(Option<&'a str>, &'a str)>;
+type Identified = Option<(Option<String>, String)>;
 
 /// The facts of one entity: its identifier, as a patient's too when it is in
 /// the patient role, its type and its role.
-fn entity_facts<'a>(entity: &'a Entity, facts: &mut Vec<SearchFact<'a>>) {
-    let (identifier, kind, role): (Identified<'a>, &'a Coded, Option<&'a Coded>) = match entity {
-        Entity::Query(_) => (None, &QUERY_TYPE, Some(&QUERY)),
+fn entity_facts(entity: Entity, facts: &mut Vec<SearchFact<'static>>) {
+    let (identifier, kind, role): (Identified, Coded, Option<Coded>) = match entity {
+        Entity::Query(_) => (None, QUERY_TYPE, Some(QUERY)),
         Entity::Patient { system, value, .. } => (
-            Some((system.as_deref(), value.expose_secret())),
-            &PATIENT_TYPE,
-            Some(&PATIENT),
+            Some((system, value.expose_secret().to_owned())),
+            PATIENT_TYPE,
+            Some(PATIENT),
         ),
-        Entity::PatientReference(_) => (None, &PATIENT_TYPE, Some(&PATIENT)),
-        Entity::Resource { kind, role, .. } => (None, kind, role.as_ref()),
+        Entity::PatientReference(_) => (None, PATIENT_TYPE, Some(PATIENT)),
+        Entity::Resource { kind, role, .. } => (None, kind, role),
         Entity::Described(described) => (
-            match &described.what {
-                Some(What::Identifier { system, value }) => Some((system.as_deref(), value)),
+            match described.what {
+                Some(What::Identifier { system, value }) => Some((system, value)),
                 Some(What::Reference { .. }) | None => None,
             },
-            &described.kind,
-            described.role.as_ref(),
+            described.kind,
+            described.role,
         ),
     };
     let role = role.map(|role| coded(SearchElement::EntityRole, role));
     if let Some((system, value)) = identifier {
-        let fact = |element| SearchFact::new(element, system.map(escaped), Some(escaped(value)));
+        let system = system.map(escaped);
+        let value = escaped(value);
         if role.as_ref().is_some_and(is_patient_role) {
-            facts.push(fact(SearchElement::PatientIdentifier));
+            facts.push(SearchFact::new(
+                SearchElement::PatientIdentifier,
+                system.clone(),
+                Some(value.clone()),
+            ));
         }
-        facts.push(fact(SearchElement::EntityIdentifier));
+        facts.push(SearchFact::new(
+            SearchElement::EntityIdentifier,
+            system,
+            Some(value),
+        ));
     }
     facts.push(coded(SearchElement::EntityType, kind));
     facts.extend(role);
@@ -225,25 +252,34 @@ fn is_patient_role(role: &SearchFact<'_>) -> bool {
 }
 
 /// The fact of `code` at `element`.
-fn coded(element: SearchElement, code: &Coded) -> SearchFact<'_> {
+fn coded(element: SearchElement, code: Coded) -> SearchFact<'static> {
     SearchFact::new(
         element,
-        Some(escaped(&code.system)),
-        Some(escaped(&code.code)),
+        Some(escaped_text(code.system)),
+        Some(escaped_text(code.code)),
     )
 }
 
 /// The `agent.network.address` fact of `address`.
-fn address(address: &NetworkAddress) -> SearchFact<'_> {
+fn address(address: NetworkAddress) -> SearchFact<'static> {
     let text = match address {
-        NetworkAddress::MachineName(name) => escaped(name),
-        NetworkAddress::Uri(url) => escaped(url.as_str()),
-        NetworkAddress::Ip(ip) => Cow::Owned(crate::escape::untrusted_owned(ip.to_string())),
+        NetworkAddress::MachineName(name) => name,
+        NetworkAddress::Uri(url) => String::from(url),
+        NetworkAddress::Ip(ip) => ip.to_string(),
     };
-    SearchFact::new(SearchElement::AgentAddress, None, Some(text))
+    SearchFact::new(SearchElement::AgentAddress, None, Some(escaped(text)))
 }
 
 /// `value` as the record writes it.
-fn escaped(value: &str) -> Cow<'_, str> {
-    crate::escape::untrusted(value)
+fn escaped(value: String) -> Cow<'static, str> {
+    Cow::Owned(crate::escape::untrusted_owned(value))
+}
+
+/// `text` as the record writes it, kept borrowed when it is fixed text the
+/// escape leaves as it is.
+fn escaped_text(text: Cow<'static, str>) -> Cow<'static, str> {
+    match text {
+        Cow::Borrowed(fixed) => crate::escape::untrusted(fixed),
+        Cow::Owned(owned) => escaped(owned),
+    }
 }
