@@ -11,15 +11,19 @@ and this project adheres to
 
 ## [Unreleased]
 
-## [0.49.0] - 2026-12-13
+## [0.48.3] - 2026-12-13
 
 A repository that indexes its records reads their search facts with no
 copy of the exchange's text, and an access record's facts with no exchange
-of the record built. Products move their pin to `=0.49.0` and call
-`Exchange::into_search_facts` where they called `Exchange::search_facts`.
+of the record built. Products move their pin to `=0.48.3` to use them;
+nothing else changes.
 
 ### Added
 
+- `Exchange::into_search_facts(self, observer: Observer)` takes the
+  exchange and the observer and moves their text into the facts, which are
+  `SearchFact<'static>`, keeping each fixed code as the `'static` text it
+  is, so a caller that keeps a fact copies no value (#471).
 - `ehds_logging::balp::search::search_facts_with` gives the search facts of
   the `AuditEvent` an access record is written as, equal to those of
   `exchange_with`'s exchange, with no detail, label, purpose or display
@@ -27,11 +31,8 @@ of the record built. Products move their pin to `=0.49.0` and call
 
 ### Changed
 
-- Breaking: `Exchange::into_search_facts(self, observer: Observer)`
-  replaces `Exchange::search_facts`. It takes the exchange and the
-  observer, moves their text into the facts, which are
-  `SearchFact<'static>`, and keeps each fixed code as the `'static` text it
-  is, so a caller that keeps a fact copies no value (#471).
+- `Exchange::search_facts` returns `SearchFact<'static>` values, read by
+  `into_search_facts` from a copy of the exchange and the observer (#471).
 
 ## [0.48.2] - 2026-12-13
 
@@ -2088,8 +2089,8 @@ FerroFED with its tests, and the repository setup. A product that used
   specification guard, CodeQL, Scorecard, Dependabot, and the release lane
   with crates.io Trusted Publishing.
 
-[Unreleased]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.49.0...HEAD
-[0.49.0]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.48.2...v0.49.0
+[Unreleased]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.48.3...HEAD
+[0.48.3]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.48.2...v0.48.3
 [0.48.2]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.48.1...v0.48.2
 [0.48.1]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.48.0...v0.48.1
 [0.48.0]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.47.0...v0.48.0

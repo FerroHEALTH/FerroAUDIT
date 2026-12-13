@@ -114,6 +114,14 @@ impl fmt::Debug for SearchFact<'_> {
 
 impl Exchange {
     /// The [`SearchFact`]s of the `AuditEvent` of this exchange as `observer`
+    /// records it, as [`Exchange::into_search_facts`] reads them from a copy
+    /// of the exchange and the observer.
+    #[must_use]
+    pub fn search_facts(&self, observer: &Observer) -> Vec<SearchFact<'static>> {
+        self.clone().into_search_facts(observer.clone())
+    }
+
+    /// The [`SearchFact`]s of the `AuditEvent` of this exchange as `observer`
     /// records it: what [`Exchange::audit_event_resource`] writes at each
     /// [`SearchElement`], in the resource's order, with no resource written.
     ///

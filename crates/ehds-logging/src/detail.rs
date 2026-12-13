@@ -481,6 +481,7 @@ fn professional_details(professional: &RelayedProfessional) -> Vec<Entry> {
 }
 
 /// Whether [`accessor`] gives `accessor` any entry, read with none written.
+#[cfg(feature = "balp")]
 #[must_use]
 pub(crate) fn has_accessor(accessor: &Accessor) -> bool {
     accessor.binding.is_some()
