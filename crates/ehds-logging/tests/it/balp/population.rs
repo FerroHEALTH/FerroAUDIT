@@ -17,7 +17,7 @@ const ARCHETYPE: &str = "openEHR-EHR-OBSERVATION.laboratory_test_result.v1";
 
 /// A query over many patients' data, its record naming no patient, for
 /// `reason`, with `ehrs` counted.
-fn population_record(reason: PopulationReason, ehrs: Option<usize>) -> AccessRecord {
+pub(super) fn population_record(reason: PopulationReason, ehrs: Option<usize>) -> AccessRecord {
     let mut record = record(Action::Query, Outcome::Success);
     record.subject.patient = None;
     record.subject.ehrs = Vec::new();

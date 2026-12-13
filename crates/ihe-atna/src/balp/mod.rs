@@ -15,7 +15,7 @@
 //! [`Exchange::audit_event`] writes the `AuditEvent` with the
 //! [`Observer`] that records it, the system the client runs on, which the
 //! client does not know; [`Exchange::audit_event_resource`] hands the same
-//! record over as the typed resource, and [`Exchange::search_facts`] the
+//! record over as the typed resource, and [`Exchange::into_search_facts`] the
 //! values of it an ITI-81 search matches, with no resource written
 //! ([`search`]).
 //!

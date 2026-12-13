@@ -217,6 +217,7 @@
 
 pub mod detail;
 pub mod inserted;
+pub mod search;
 pub mod transformation;
 
 use std::collections::BTreeSet;

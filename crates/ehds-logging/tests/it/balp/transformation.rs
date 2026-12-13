@@ -17,7 +17,7 @@ use super::{details, entity, record, written};
 /// A transformation of a received patient summary that transcoded two
 /// section codes, left one allergy code as text and dropped one element no
 /// path names.
-fn received() -> Transformation {
+pub(super) fn received() -> Transformation {
     let mut transcoded = Elements::default();
     transcoded.add(Some("Composition.section.code"));
     transcoded.add(Some("Composition.section.code"));
@@ -43,7 +43,7 @@ fn received() -> Transformation {
 }
 
 /// A record of a creation that applied `transformations`.
-fn applying(transformations: Vec<Transformation>) -> AccessRecord {
+pub(super) fn applying(transformations: Vec<Transformation>) -> AccessRecord {
     let mut record = record(Action::Create, Outcome::Success);
     record.transformations = transformations;
     record

@@ -480,6 +480,16 @@ fn professional_details(professional: &RelayedProfessional) -> Vec<Entry> {
     details
 }
 
+/// Whether [`accessor`] gives `accessor` any entry, read with none written.
+#[must_use]
+pub(crate) fn has_accessor(accessor: &Accessor) -> bool {
+    accessor.binding.is_some()
+        || !accessor.actors.is_empty()
+        || accessor.represents.is_some()
+        || accessor.acts_for.is_some()
+        || !accessor.facilities.is_empty()
+}
+
 /// The entries of the accessor entity ([`ACCESSOR_ENTITY`]) of `accessor`.
 ///
 /// They are the binding outcome with what it names, the actor chain

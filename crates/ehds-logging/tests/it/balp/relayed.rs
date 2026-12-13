@@ -21,7 +21,7 @@ const CORRELATION: &str = "Qz7-correlation-60";
 
 /// A record of an access a contact point relayed, with the correlation
 /// identifier its token attested.
-fn relayed_record() -> AccessRecord {
+pub(super) fn relayed_record() -> AccessRecord {
     let mut record = record(Action::Query, Outcome::Success);
     record.accessor.relayed = Some(Relayed::try_from(contact_point()).expect("a relayed access"));
     record.request.correlation = Some(Correlation {

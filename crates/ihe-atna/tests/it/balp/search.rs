@@ -101,7 +101,8 @@ fn read(resource: &AuditEvent) -> Vec<Fact> {
 /// The facts of `exchange`, as owned text.
 fn facts(exchange: &Exchange, observer: &Observer) -> Vec<Fact> {
     exchange
-        .search_facts(observer)
+        .clone()
+        .into_search_facts(observer.clone())
         .into_iter()
         .map(owned)
         .collect()
@@ -145,7 +146,7 @@ fn debug_shows_no_value() {
         })
     };
     let observer = observer("Qz7-source", NetworkAddress::host("198.51.100.1"));
-    let shown = format!("{:?}", exchange.search_facts(&observer));
+    let shown = format!("{:?}", exchange.into_search_facts(observer));
     for value in ["Qz7-patient-77", "urn:oid:1.2.3", "Qz7-source", "192.0.2.1"] {
         assert!(!shown.contains(value), "Debug shows {value}");
     }

@@ -55,6 +55,8 @@ mod population;
 #[cfg(test)]
 mod relayed;
 #[cfg(test)]
+mod search;
+#[cfg(test)]
 mod transformation;
 
 /// The synthetic values a record carries, each unlike any other text.
@@ -73,7 +75,7 @@ const EHR_ID: &str = "7d44b88c-4199-4bad-97dc-d78268e01398";
 const QUERY: &str = "SELECT c FROM EHR e CONTAINS COMPOSITION c WHERE \
                      e/ehr_status/subject/external_ref/id/value = 'Qz7-patient-41'";
 
-fn record(action: Action, outcome: Outcome) -> AccessRecord {
+pub(super) fn record(action: Action, outcome: Outcome) -> AccessRecord {
     let categories = map().classify(&Evidence::reached(
         Basis::Returned,
         vec![RootObject {
@@ -173,7 +175,7 @@ fn labels() -> LabelPolicy {
     .expect("the test labels")
 }
 
-fn gateway() -> NetworkAddress {
+pub(super) fn gateway() -> NetworkAddress {
     NetworkAddress::uri(&Url::parse("https://gateway.example.org/").expect("a URL"))
 }
 
