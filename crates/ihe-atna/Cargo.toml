@@ -118,6 +118,8 @@ criterion = { workspace = true }
 crc32fast = { workspace = true }
 ferrohealth-config = { workspace = true }
 ferrohealth-smart = { workspace = true }
+# The search facts held to the resource over generated exchanges.
+proptest = { workspace = true }
 async-trait = { workspace = true }
 base64 = { workspace = true }
 jiff = { workspace = true }

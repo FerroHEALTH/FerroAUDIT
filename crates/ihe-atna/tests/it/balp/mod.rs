@@ -23,6 +23,7 @@ mod purposes;
 mod rendering;
 #[cfg(feature = "feed")]
 mod retry_after;
+mod search;
 
 use ihe_atna::balp::{NetworkAddress, Observer};
 use ihe_atna::user::{OnBehalfOf, PurposeOfUse, User};

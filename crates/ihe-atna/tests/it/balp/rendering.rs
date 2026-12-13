@@ -306,7 +306,7 @@ fn plain_observer() -> Observer {
     }
 }
 
-fn cases() -> [(&'static str, Exchange, Observer); 5] {
+pub(crate) fn cases() -> [(&'static str, Exchange, Observer); 5] {
     [
         ("sent-search", sent_search(), hostile_observer()),
         ("received-read", received_read(), hostile_observer()),

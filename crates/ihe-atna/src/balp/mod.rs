@@ -15,7 +15,9 @@
 //! [`Exchange::audit_event`] writes the `AuditEvent` with the
 //! [`Observer`] that records it, the system the client runs on, which the
 //! client does not know; [`Exchange::audit_event_resource`] hands the same
-//! record over as the typed resource.
+//! record over as the typed resource, and [`Exchange::search_facts`] the
+//! values of it an ITI-81 search matches, with no resource written
+//! ([`search`]).
 //!
 //! BALP has its Audit Creator send the record over the ATNA ATX: FHIR Feed
 //! Option (BALP §1:52.1.1.1; ITI TF-1 §9.2.7.1 as the `RESTful` ATNA supplement
@@ -37,6 +39,7 @@ use std::net::IpAddr;
 
 pub mod pattern;
 pub mod recording;
+pub mod search;
 mod write;
 
 use fhir_types::r4::audit_event::AuditEvent;

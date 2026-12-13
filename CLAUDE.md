@@ -63,7 +63,7 @@ the oracle, pinned in `docs/VERSIONS.md` and held to their provenance by
 ## Repo map
 
 - `crates/ihe-atna`: the library. `src/` (`atna` with `message`, `syslog`,
-  `repository`, `spool`, `forwarder` and `feed`; `balp` with its writer;
+  `repository`, `spool`, `forwarder` and `feed`; `balp` with its writer and its search facts;
   `user`; the private `redact` and `search`), `tests/it/` (one binary: the
   spool and the forwarder against local listeners, the FHIR Feed against a
   `wiremock` repository, the records against the vendored BALP corpus, the

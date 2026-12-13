@@ -11,6 +11,22 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [0.48.2] - 2026-12-13
+
+`ihe-atna` hands a repository the values of a record that an ITI-81 search
+matches without writing the record. Products move their pin to `=0.48.2`
+to use it; nothing else changes.
+
+### Added
+
+- `ihe_atna::balp::search`: `Exchange::search_facts` yields each value of
+  the exchange's `AuditEvent` that an ITI-81 token or `address` parameter
+  matches (`RESTful` ATNA Rev. 3.6 §3.81.4.1.2.2) as a `SearchFact`, its
+  element, system and value, escaped as the record escapes it and in the
+  resource's order, with no resource written. A repository that indexes its
+  records reads them here in place of the resource. `Debug` of a fact shows
+  its element alone (#469).
+
 ## [0.48.1] - 2026-12-12
 
 `ihe-atna` and `ehds-logging` move to the dual licence MIT OR Apache-2.0.
@@ -2050,7 +2066,8 @@ FerroFED with its tests, and the repository setup. A product that used
   specification guard, CodeQL, Scorecard, Dependabot, and the release lane
   with crates.io Trusted Publishing.
 
-[Unreleased]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.48.1...HEAD
+[Unreleased]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.48.2...HEAD
+[0.48.2]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.48.1...v0.48.2
 [0.48.1]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.48.0...v0.48.1
 [0.48.0]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.47.0...v0.48.0
 [0.47.0]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.46.0...v0.47.0
