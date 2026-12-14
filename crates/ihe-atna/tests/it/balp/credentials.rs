@@ -62,6 +62,10 @@ pub(crate) fn record() -> SecretSlice<u8> {
 }
 
 /// A token response of RFC 6749 §5.1 with the synthetic token `token`.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn token_response(token: &str) -> ResponseTemplate {
     ResponseTemplate::new(200).set_body_json(json!({
         "access_token": token,
@@ -164,6 +168,10 @@ async fn a_token_refused_twice_is_unauthorized_and_asked_for_no_third_time() {
 /// A token endpoint that refuses the grant leaves no credential, and the
 /// record is not sent.
 #[tokio::test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 async fn a_refused_grant_is_a_credentials_error_and_sends_nothing() {
     let server = MockServer::start().await;
     Mock::given(method("POST"))

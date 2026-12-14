@@ -10,6 +10,10 @@ use serde_json::json;
 
 /// The deployment's declaration: health care under a public task, one
 /// controller and one processor.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn deployment() -> Regulatory {
     serde_json::from_value(json!({
         "legal_basis": {"lawfulness": "public-task", "condition": "health-or-social-care"},
@@ -34,6 +38,10 @@ fn a_deployment_declares_its_legal_basis_controllers_and_processors() {
 }
 
 #[test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn an_unknown_member_or_point_is_refused() {
     for refused in [
         json!({"legal_basis": {"lawfulness": "public-task"}, "controller": "Qz7"}),

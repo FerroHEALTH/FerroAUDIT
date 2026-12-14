@@ -204,7 +204,7 @@ fn no_id_that_is_no_literal_reference_is_written_as_one() {
 #[tokio::test]
 async fn the_sink_writes_the_ids_as_it_was_told() {
     let kept = Arc::new(Kept::default());
-    let recorder: Arc<dyn AuditRecorder> = kept.clone();
+    let recorder: Arc<dyn AuditRecorder> = Arc::<Kept>::clone(&kept);
     let sink = BalpSink::new(recorder, gateway()).with_object_ids(ObjectIds::Identifiers {
         system: Some(Url::parse(NAMESPACE).expect("a URL")),
     });

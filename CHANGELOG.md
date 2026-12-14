@@ -11,6 +11,12 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Changed
+
+- The `ihe-atna` spool flushes an append and a sealed segment's index
+  through one function, which a test replaces and production runs, so the
+  tests exercise the production flush. No behaviour changes (#477).
+
 ## [0.48.4] - 2026-12-14
 
 The crates build with Rust 1.100.1 and declare Rust 1.99 as their minimum

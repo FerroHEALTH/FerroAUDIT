@@ -252,6 +252,10 @@ fn the_endpoints_a_policy_names_are_listed() {
 }
 
 #[test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn a_declared_label_writes_as_it_is_read() {
     use ehds_logging::label::DeclaredLabel;
 

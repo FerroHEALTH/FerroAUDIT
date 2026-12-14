@@ -50,6 +50,10 @@ fn the_schema_carries_the_description_of_the_type() {
 }
 
 #[test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn the_regulatory_schema_admits_a_declaration_and_refuses_an_unknown_point() {
     use ehds_logging::regulatory::Regulatory;
 
@@ -70,6 +74,10 @@ fn the_regulatory_schema_admits_a_declaration_and_refuses_an_unknown_point() {
 }
 
 #[test]
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn the_label_schema_admits_a_system_and_a_code_and_refuses_anything_else() {
     use ehds_logging::label::DeclaredLabel;
 

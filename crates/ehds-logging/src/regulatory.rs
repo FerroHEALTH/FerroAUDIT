@@ -17,6 +17,14 @@
 //! the legal basis it stored beside the access, overrides it for that record
 //! with [`Regulatory::overridden_by`].
 
+#![cfg_attr(
+    feature = "schema",
+    expect(
+        clippy::disallowed_types,
+        reason = "the `schema` feature's schemars derive expands to serde_json::Map"
+    )
+)]
+
 use serde::{Deserialize, Serialize};
 
 /// The point of GDPR Art 6(1) that makes the processing lawful.

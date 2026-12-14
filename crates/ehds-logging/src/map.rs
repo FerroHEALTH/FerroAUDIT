@@ -57,6 +57,7 @@ impl schemars::JsonSchema for Declared {
         std::borrow::Cow::Borrowed("ehds_logging::map::Declared")
     }
 
+    #[expect(clippy::disallowed_types, reason = "a JSON Schema is a JSON document")]
     fn json_schema(_generator: &mut schemars::SchemaGenerator) -> schemars::Schema {
         schemars::json_schema!({
             "description": "One declaration as a configuration writes it: the word `none`, or a list of categories, at least one: a priority category by its bare code or as `<system>|<code>`, a national one as `<system>|<code>`.",

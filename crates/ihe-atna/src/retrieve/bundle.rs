@@ -136,6 +136,10 @@ mod tests {
     use super::*;
 
     #[test]
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the test's fixtures and wire assertions are JSON"
+    )]
     fn an_empty_page_is_a_searchset_with_its_total_and_self_link() {
         let bundle = searchset(
             0,
@@ -183,6 +187,10 @@ mod tests {
     }
 
     #[test]
+    #[expect(
+        clippy::disallowed_types,
+        reason = "the test's fixtures and wire assertions are JSON"
+    )]
     fn a_refusal_is_one_error_issue() {
         let outcome = refusal(IssueType::Invalid, "the query names no date parameter");
         assert_eq!(

@@ -96,7 +96,7 @@ fn repository(store: &Arc<Memory>) -> (Spool, Arc<Forwarder>) {
 
 fn repository_with(store: &Arc<Memory>, retry: Retry) -> (Spool, Arc<Forwarder>) {
     let spool = Spool::in_memory(BOUNDS);
-    let store: Arc<dyn AuditStore> = store.clone();
+    let store: Arc<dyn AuditStore> = Arc::<Memory>::clone(store);
     let forwarder = Forwarder::into_store(spool.clone(), store, retry);
     (spool, forwarder)
 }

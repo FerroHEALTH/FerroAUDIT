@@ -31,6 +31,10 @@ const ML_DSA_65_SIGNATURE: usize = 3309;
 const ED25519_SIGNATURE: usize = 64;
 
 /// The checkpoint of `system` at `sequence`, with an empty proof.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn unsigned(system: &str, sequence: i64) -> AccessLogCheckpoint {
     serde_json::from_value(json!({
         "_type": "ACCESS_LOG_CHECKPOINT", "system_id": system,
