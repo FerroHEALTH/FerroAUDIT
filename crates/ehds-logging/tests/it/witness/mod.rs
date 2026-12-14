@@ -138,6 +138,10 @@ fn checkpoint(system: &str, sequence: i64, digest: &str) -> Vec<u8> {
 }
 
 /// The JSON of that checkpoint, indented when `pretty`, compact otherwise.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn laid_out(system: &str, sequence: i64, digest: &str, pretty: bool) -> Vec<u8> {
     let value = json!({
         "_type": "ACCESS_LOG_CHECKPOINT", "system_id": system,

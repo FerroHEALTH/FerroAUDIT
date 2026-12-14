@@ -585,12 +585,20 @@ impl Spool {
 
     /// Whether the messages are stored on disk.
     #[must_use]
+    #[expect(
+        clippy::same_name_method,
+        reason = "the spool answers its typed SpoolError here; its Outbox method adapts the answer for the forwarder"
+    )]
     pub fn is_durable(&self) -> bool {
         self.durable
     }
 
     /// What the spool holds: a message counts once it is stored.
     #[must_use]
+    #[expect(
+        clippy::same_name_method,
+        reason = "the spool answers its typed SpoolError here; its Outbox method adapts the answer for the forwarder"
+    )]
     pub fn depth(&self) -> Depth {
         lock(&self.shown).depth
     }
@@ -647,6 +655,10 @@ impl Spool {
 
     /// Waits until a message is stored, returning at once when one was
     /// stored since the last wait ended.
+    #[expect(
+        clippy::same_name_method,
+        reason = "the spool answers its typed SpoolError here; its Outbox method adapts the answer for the forwarder"
+    )]
     pub async fn stored(&self) {
         self.arrived.notified().await;
     }
@@ -786,6 +798,10 @@ impl Spool {
     ///
     /// [`SpoolError::Io`] when a message can neither be read nor moved to
     /// the quarantine.
+    #[expect(
+        clippy::same_name_method,
+        reason = "the spool answers its typed SpoolError here; its Outbox method adapts the answer for the forwarder"
+    )]
     pub async fn oldest(&self) -> Result<Option<Stored>, SpoolError> {
         self.blocking(Inner::oldest).await
     }
@@ -802,6 +818,10 @@ impl Spool {
     ///
     /// [`SpoolError::Io`] when a message can neither be read nor moved to
     /// the quarantine.
+    #[expect(
+        clippy::same_name_method,
+        reason = "the spool answers its typed SpoolError here; its Outbox method adapts the answer for the forwarder"
+    )]
     pub async fn oldest_batch(&self, max: usize) -> Result<Vec<Stored>, SpoolError> {
         self.blocking(move |inner| inner.oldest_batch(max)).await
     }
@@ -821,6 +841,10 @@ impl Spool {
     /// # Errors
     ///
     /// [`SpoolError::Io`] when it cannot be removed.
+    #[expect(
+        clippy::same_name_method,
+        reason = "the spool answers its typed SpoolError here; its Outbox method adapts the answer for the forwarder"
+    )]
     pub async fn remove(&self, sequence: u64) -> Result<(), SpoolError> {
         self.blocking(move |inner| inner.remove(sequence)).await
     }

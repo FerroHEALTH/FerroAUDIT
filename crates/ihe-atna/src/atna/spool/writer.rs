@@ -365,27 +365,12 @@ fn write_disk(
         return Err(SpoolError::Unfinished);
     };
     count_flush(shared);
-    #[cfg(test)]
-    let flushed = {
-        let flush = Arc::clone(&shared.flush);
-        append(
-            &mut segment.file,
-            &segment.path,
-            segment.len,
-            bodies,
-            &mut |handle| match lock(&flush).as_mut() {
-                Some(replaced) => replaced(handle),
-                None => handle.sync_data(),
-            },
-        )
-    };
-    #[cfg(not(test))]
     let flushed = append(
         &mut segment.file,
         &segment.path,
         segment.len,
         bodies,
-        &mut |handle: &File| handle.sync_data(),
+        &mut |handle| flush_append(shared, handle),
     );
     match flushed {
         Ok(frames) => {
@@ -453,21 +438,9 @@ fn retire(shared: &Shared, active: &mut Option<Active>) {
 /// directory flushed; a segment whose messages are all settled is removed.
 fn roll(shared: &Shared, directory: &Path, segment: Active) {
     let Active { first, frames, .. } = segment;
-    #[cfg(test)]
-    let indexed = {
-        let replaced = Arc::clone(&shared.sync);
-        write_index(
-            directory,
-            first,
-            &frames,
-            &mut |handle| match lock(&replaced).as_mut() {
-                Some(replaced) => replaced(handle),
-                None => handle.sync_data(),
-            },
-        )
-    };
-    #[cfg(not(test))]
-    let indexed = write_index(directory, first, &frames, &mut |handle| handle.sync_data());
+    let indexed = write_index(directory, first, &frames, &mut |handle| {
+        flush_index(shared, handle)
+    });
     if let Err(error) = indexed {
         tracing::error!(target: crate::atna::targets::SPOOL,
             error = %super::super::chain(&error),
@@ -515,6 +488,39 @@ fn sync(shared: &Shared, directory: &Path) -> Result<(), SpoolError> {
         }
     }
     sync_directory(directory)
+}
+
+/// Flushes an append to the device, or runs the replacement a test holds.
+#[cfg_attr(
+    not(test),
+    expect(
+        unused_variables,
+        reason = "only a test replaces the flush of an append"
+    )
+)]
+fn flush_append(shared: &Shared, handle: &File) -> std::io::Result<()> {
+    #[cfg(test)]
+    if let Some(replaced) = lock(&shared.flush).as_mut() {
+        return replaced(handle);
+    }
+    handle.sync_data()
+}
+
+/// Flushes a sealed segment's index to the device, or runs the replacement
+/// a test holds.
+#[cfg_attr(
+    not(test),
+    expect(
+        unused_variables,
+        reason = "only a test replaces the flush of an index"
+    )
+)]
+fn flush_index(shared: &Shared, handle: &File) -> std::io::Result<()> {
+    #[cfg(test)]
+    if let Some(replaced) = lock(&shared.sync).as_mut() {
+        return replaced(handle);
+    }
+    handle.sync_data()
 }
 
 /// Counts a segment flush under test.

@@ -774,7 +774,7 @@ impl AuditRecorder for Kept {
 #[tokio::test]
 async fn the_sink_hands_the_record_to_the_recorder_and_reports_its_refusal() {
     let kept = Arc::new(Kept::default());
-    let recorder: Arc<dyn AuditRecorder> = kept.clone();
+    let recorder: Arc<dyn AuditRecorder> = Arc::<Kept>::clone(&kept);
     let sink = BalpSink::new(recorder, gateway());
     sink.store(record(Action::Read, Outcome::Success))
         .await
@@ -820,7 +820,7 @@ async fn a_reservation_is_refused_when_the_recorder_has_no_place_and_filled_othe
         "a sink with no place refuses before the access is made"
     );
     let kept = Arc::new(Kept::default());
-    let recorder: Arc<dyn AuditRecorder> = kept.clone();
+    let recorder: Arc<dyn AuditRecorder> = Arc::<Kept>::clone(&kept);
     let reserved = BalpSink::new(recorder, gateway())
         .reserve()
         .await

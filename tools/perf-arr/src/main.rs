@@ -108,7 +108,7 @@ async fn run(listen: SocketAddr, work: PathBuf) -> Result<(), Box<dyn Error>> {
 
     let syslog = TcpListener::bind("127.0.0.1:0").await?;
     let syslog_port = syslog.local_addr()?.port();
-    let kept: Arc<dyn AuditStore> = store.clone();
+    let kept: Arc<dyn AuditStore> = Arc::<Store>::clone(&store);
     let receiving = Forwarder::into_store(Spool::open(&work.join("arr"), BOUNDS)?, kept, retry);
     tokio::spawn(Arc::clone(&receiving).run());
     tokio::spawn(serve(

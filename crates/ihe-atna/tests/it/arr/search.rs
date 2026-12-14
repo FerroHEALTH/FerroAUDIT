@@ -20,6 +20,10 @@ use super::Memory;
 
 /// The record every query is asked to find: a read of a patient's record by
 /// a user, from a workstation, recorded by `cdr.example.org`.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn found() -> AuditEvent {
     serde_json::from_value(serde_json::json!({
         "resourceType": "AuditEvent",
@@ -69,6 +73,10 @@ fn found() -> AuditEvent {
 }
 
 /// A record no query below finds but by its date.
+#[expect(
+    clippy::disallowed_types,
+    reason = "the test's fixtures and wire assertions are JSON"
+)]
 fn other() -> AuditEvent {
     serde_json::from_value(serde_json::json!({
         "resourceType": "AuditEvent",

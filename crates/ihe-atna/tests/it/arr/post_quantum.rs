@@ -117,7 +117,7 @@ async fn syslog_over(pki: &Pki, tls: Arc<rustls::ClientConfig>) -> Option<NamedG
     let store = Arc::new(Memory::default());
     let retry = Retry::new(1, Duration::from_millis(20), Duration::from_millis(50))
         .expect("a retry policy");
-    let kept: Arc<dyn AuditStore> = store.clone();
+    let kept: Arc<dyn AuditStore> = Arc::<Memory>::clone(&store);
     let receiving = Forwarder::into_store(Spool::in_memory(BOUNDS), kept, retry);
     let delivering = tokio::spawn(Arc::clone(&receiving).run());
     let agreed: Agreed = Arc::default();

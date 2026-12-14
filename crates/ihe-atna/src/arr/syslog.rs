@@ -89,6 +89,10 @@ pub enum FrameError {
 /// task running this is dropped.
 ///
 /// A failed accept or handshake ends that connection alone.
+#[expect(
+    clippy::infinite_loop,
+    reason = "the listener accepts until its task is dropped, and an async fn cannot return `!`"
+)]
 pub async fn serve(
     listener: TcpListener,
     acceptor: TlsAcceptor,

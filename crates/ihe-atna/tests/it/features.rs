@@ -47,6 +47,10 @@ const ROOT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
 /// the package cache lock of its home, and a cargo building elsewhere on the
 /// machine holds that lock for its whole build. No other cargo takes the lock
 /// of this home (the Cargo book, "Cargo Home").
+#[expect(
+    clippy::disallowed_methods,
+    reason = "a test-run switch is an environment variable of the test runner, which is no configuration"
+)]
 fn private_cargo_home() -> tempfile::TempDir {
     let home = tempfile::tempdir().expect("a temporary cargo home");
     let shared = std::env::var_os("CARGO_HOME").map_or_else(

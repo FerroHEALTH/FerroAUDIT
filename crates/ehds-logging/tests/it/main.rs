@@ -323,6 +323,10 @@ mod support {
     /// test and the record's bytes, so a record two tests write is
     /// validated once.
     #[cfg(feature = "balp")]
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "a test-run switch is an environment variable of the test runner, which is no configuration"
+    )]
     pub(crate) fn emit(bytes: &[u8]) {
         use std::hash::{Hash as _, Hasher as _};
 

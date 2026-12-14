@@ -386,7 +386,7 @@ fn kept_json(kept: &Kept) -> serde_json::Value {
 #[tokio::test]
 async fn a_record_round_trips_through_the_sink_with_each_value() {
     let kept = Arc::new(Kept::default());
-    let recorder: Arc<dyn AuditRecorder> = kept.clone();
+    let recorder: Arc<dyn AuditRecorder> = Arc::<Kept>::clone(&kept);
     let mut record = bound_record();
     record.accessor.acting = Some(Acting::External);
     record.accessor.relayed = Some(Relayed::try_from(contact_point()).expect("a relayed access"));
@@ -436,7 +436,7 @@ async fn a_record_round_trips_through_the_sink_with_each_value() {
 #[tokio::test]
 async fn the_sink_refuses_a_chained_access_with_no_attested_correlation() {
     let kept = Arc::new(Kept::default());
-    let recorder: Arc<dyn AuditRecorder> = kept.clone();
+    let recorder: Arc<dyn AuditRecorder> = Arc::<Kept>::clone(&kept);
     let sink = BalpSink::new(recorder, gateway());
     let mut record = record(Action::Read, Outcome::Success);
     record.accessor.relayed =
