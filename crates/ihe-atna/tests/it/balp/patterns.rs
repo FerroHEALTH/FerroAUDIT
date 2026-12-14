@@ -116,8 +116,7 @@ fn written(exchange: &Exchange) -> Value {
 fn profiles(record: &Value) -> Vec<&str> {
     record["meta"]["profile"]
         .as_array()
-        .map(|profiles| profiles.iter().filter_map(Value::as_str).collect())
-        .unwrap_or_default()
+        .map_or_default(|profiles| profiles.iter().filter_map(Value::as_str).collect())
 }
 
 /// The agent whose `type` carries the code `code`.

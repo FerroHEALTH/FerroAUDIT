@@ -6,12 +6,11 @@ resolver = "3"
 members = ["crates/*", "tools/*"]
 
 [workspace.package]
-version = "0.48.3"
+version = "0.48.4"
 edition = "2024"
-rust-version = "1.98"
+rust-version = "1.99"
 license = "BUSL-1.1"
 repository = "https://github.com/FerroHEALTH/FerroAUDIT"
-homepage = "https://github.com/FerroHEALTH/FerroAUDIT"
 authors = ["Ruben Talstra"]
 
 # The authoritative third-party set. A crate takes a dependency with
@@ -107,7 +106,7 @@ ferrohealth-config = "0.5.0"
 # run time, on the aws-lc-rs provider rustls already uses.
 rcgen = { version = "0.14.10", default-features = false, features = ["aws_lc_rs", "pem"] }
 # The workspace's own crates, each at the workspace version.
-ihe-atna = { path = "crates/ihe-atna", version = "=0.48.3" }
+ihe-atna = { path = "crates/ihe-atna", version = "=0.48.4" }
 # Test-only: the spool directories, the log capture of the forwarder tests,
 # and the stub FHIR Feed repository.
 tempfile = "3.27.0"
