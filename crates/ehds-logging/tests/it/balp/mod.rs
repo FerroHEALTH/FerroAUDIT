@@ -208,16 +208,13 @@ fn entity<'a>(record: &'a Value, name: &str) -> Vec<&'a Value> {
 }
 
 fn details<'a>(entity: &'a Value, kind: &str) -> Vec<&'a str> {
-    entity["detail"]
-        .as_array()
-        .map(|details| {
-            details
-                .iter()
-                .filter(|detail| detail["type"] == kind)
-                .filter_map(|detail| detail["valueString"].as_str())
-                .collect()
-        })
-        .unwrap_or_default()
+    entity["detail"].as_array().map_or_default(|details| {
+        details
+            .iter()
+            .filter(|detail| detail["type"] == kind)
+            .filter_map(|detail| detail["valueString"].as_str())
+            .collect()
+    })
 }
 
 #[test]
@@ -562,15 +559,12 @@ fn person(written: &Value) -> &Value {
 /// The extensions of `agent` whose `url` ends in `name`.
 fn extensions<'a>(agent: &'a Value, name: &str) -> Vec<&'a Value> {
     let url = format!("https://profiles.ihe.net/ITI/BALP/StructureDefinition/{name}");
-    agent["extension"]
-        .as_array()
-        .map(|extensions| {
-            extensions
-                .iter()
-                .filter(|extension| extension["url"] == url.as_str())
-                .collect()
-        })
-        .unwrap_or_default()
+    agent["extension"].as_array().map_or_default(|extensions| {
+        extensions
+            .iter()
+            .filter(|extension| extension["url"] == url.as_str())
+            .collect()
+    })
 }
 
 /// Annex II 3.2(b) and BALP 1.1.4 §3:5.7.5.4: the person's agent names the

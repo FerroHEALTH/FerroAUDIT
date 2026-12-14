@@ -11,6 +11,20 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [0.48.4] - 2026-12-14
+
+The crates build with Rust 1.100.1 and declare Rust 1.99 as their minimum
+supported version. Products on Rust 1.99 or newer move their pin to
+`=0.48.4`; nothing else changes.
+
+### Changed
+
+- The minimum supported Rust version (`rust-version`) is 1.99, the pinned
+  toolchain 1.100.1 minus one minor release, as every FerroHEALTH crate
+  declares it; it was 1.98.
+- The manifests no longer set `homepage`, which repeated the `repository`
+  URL and which Cargo 1.100 reports as redundant.
+
 ## [0.48.3] - 2026-12-13
 
 A repository that indexes its records reads their search facts with no
@@ -2089,7 +2103,8 @@ FerroFED with its tests, and the repository setup. A product that used
   specification guard, CodeQL, Scorecard, Dependabot, and the release lane
   with crates.io Trusted Publishing.
 
-[Unreleased]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.48.3...HEAD
+[Unreleased]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.48.4...HEAD
+[0.48.4]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.48.3...v0.48.4
 [0.48.3]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.48.2...v0.48.3
 [0.48.2]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.48.1...v0.48.2
 [0.48.1]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.48.0...v0.48.1
