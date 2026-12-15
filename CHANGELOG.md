@@ -11,8 +11,20 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [0.49.0] - 2026-12-15
+
+`ihe-atna` and `ehds-logging` move to `fhir-types` 0.10, the line
+FerroTERM's `ConceptMap/$translate` answer with its `issues` output needs.
+A product moves its `fhir-types` requirement to `0.10` and its pin to
+`=0.49.0` together; nothing it calls in either crate changes.
+
 ### Changed
 
+- Breaking: `ihe-atna` (features `balp` and `retrieve`) and `ehds-logging`
+  require `fhir-types` `^0.10.0`, so the `AuditEvent`, `Bundle` and other R4
+  types in their API are those of the 0.10 line, whose
+  `ConceptMap/$translate` response carries an `issues` output. A product on
+  `fhir-types` 0.9 moves to 0.10 with its pin (#480).
 - The `ihe-atna` spool flushes an append and a sealed segment's index
   through one function, which a test replaces and production runs, so the
   tests exercise the production flush. No behaviour changes (#477).
@@ -2109,7 +2121,8 @@ FerroFED with its tests, and the repository setup. A product that used
   specification guard, CodeQL, Scorecard, Dependabot, and the release lane
   with crates.io Trusted Publishing.
 
-[Unreleased]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.48.4...HEAD
+[Unreleased]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.49.0...HEAD
+[0.49.0]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.48.4...v0.49.0
 [0.48.4]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.48.3...v0.48.4
 [0.48.3]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.48.2...v0.48.3
 [0.48.2]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.48.1...v0.48.2
