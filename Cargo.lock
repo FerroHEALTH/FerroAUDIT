@@ -1414,9 +1414,9 @@ checksum = "da7c62ceae207dd37ea5b845da6a0696c799f85e97da1ab5b7910be3c1c80223"
 
 [[package]]
 name = "ferrohealth-config"
-version = "0.5.0"
+version = "0.5.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "380c54a473a4612b306ae957db843d742680bca0376ed0de7cff434885f87e9e"
+checksum = "acc4868b07f85156de9fb33de53f1292abe463c1dd279484ee78e5385c6947db"
 dependencies = [
  "ferrohealth-secret",
  "percent-encoding",
@@ -1463,9 +1463,9 @@ dependencies = [
 
 [[package]]
 name = "ferrohealth-server"
-version = "0.16.0"
+version = "0.16.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ce9d7570916ce09990a9b8376a9c3d949c3a8e593b54fc5d029ac8c0407c7c9b"
+checksum = "83f1fbdaa12092fc85a2e10c87cb12b84e58ad4bbbffefba9f0a429aab72c36a"
 dependencies = [
  "aws-lc-rs",
  "axum",
@@ -1503,9 +1503,9 @@ dependencies = [
 
 [[package]]
 name = "ferrohealth-smart"
-version = "0.41.0"
+version = "0.41.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3862ec30d7728b0beed1cfdab01ff92a4f7bd5cfdc155455acd1b25fa856e796"
+checksum = "a765639e4f87c9fc18cae2ba2a87f592b9d3c0ed4f307855d29fb2ccfb07300e"
 dependencies = [
  "argon2 0.6.0",
  "aws-lc-rs",
@@ -3309,9 +3309,9 @@ dependencies = [
 
 [[package]]
 name = "rcgen"
-version = "0.14.10"
+version = "0.14.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8774e05a7d0de114588e6a28fe7e71694b82614ed569d86d8b389dfbc98b8ad8"
+checksum = "583c44c2a24fa99b42f798a62fb22a13ec819d1d381d58a424453ebfda8e724e"
 dependencies = [
  "aws-lc-rs",
  "pem",
@@ -4127,7 +4127,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
 dependencies = [
  "fastrand",
- "getrandom 0.4.3",
+ "getrandom 0.3.4",
  "once_cell",
  "rustix",
  "windows-sys 0.61.2",
