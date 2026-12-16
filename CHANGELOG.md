@@ -11,6 +11,22 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [0.50.0] - 2026-12-16
+
+`ehds-logging`'s feature `proof-rfc9980` moves to `ferrohealth-openpgp-pq`
+0.2, built on rPGP 0.22, so a product carries one rPGP. A product that
+enables the feature moves its `ferrohealth-openpgp-pq` requirement to `0.2`
+and its pin to `=0.50.0` together; a product without the feature only moves
+its pin.
+
+### Changed
+
+- Breaking: `ehds-logging` (feature `proof-rfc9980`) requires
+  `ferrohealth-openpgp-pq` `^0.2.0`, so the certificate
+  `Rfc9980Proofs::trust` takes and the error `Rfc9980Refusal::Unverified`
+  carries are those of the 0.2 line, on rPGP 0.22. What the witness holds
+  and refuses does not change (#483).
+
 ## [0.49.0] - 2026-12-15
 
 `ihe-atna` and `ehds-logging` move to `fhir-types` 0.10, the line
@@ -2121,7 +2137,8 @@ FerroFED with its tests, and the repository setup. A product that used
   specification guard, CodeQL, Scorecard, Dependabot, and the release lane
   with crates.io Trusted Publishing.
 
-[Unreleased]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.49.0...HEAD
+[Unreleased]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.50.0...HEAD
+[0.50.0]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.49.0...v0.50.0
 [0.49.0]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.48.4...v0.49.0
 [0.48.4]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.48.3...v0.48.4
 [0.48.3]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.48.2...v0.48.3
