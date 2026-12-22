@@ -11,6 +11,21 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [0.50.1] - 2026-12-22
+
+A product that delivers from its own `Outbox` can learn why an attempt
+failed. A product moves its pin to `=0.50.1`; nothing else changes.
+
+### Added
+
+- `ihe-atna`: `atna::forwarder::Outbox::failed`, which the forwarder calls
+  with a `Failure` for each failed attempt to deliver to a syslog or FHIR Feed
+  repository, before it backs off. The class carries no text and no record
+  content: a failed connection, TLS handshake, timeout or write of a syslog
+  repository, and a FHIR Feed that was not reached, had no accepted
+  credential or answered a status that may pass. The default does nothing,
+  so no `Outbox` in use changes (#489).
+
 ## [0.50.0] - 2026-12-16
 
 `ehds-logging`'s feature `proof-rfc9980` moves to `ferrohealth-openpgp-pq`
@@ -2137,7 +2152,8 @@ FerroFED with its tests, and the repository setup. A product that used
   specification guard, CodeQL, Scorecard, Dependabot, and the release lane
   with crates.io Trusted Publishing.
 
-[Unreleased]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.50.0...HEAD
+[Unreleased]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.50.1...HEAD
+[0.50.1]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.50.0...v0.50.1
 [0.50.0]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.49.0...v0.50.0
 [0.49.0]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.48.4...v0.49.0
 [0.48.4]: https://github.com/FerroHEALTH/FerroAUDIT/compare/v0.48.3...v0.48.4

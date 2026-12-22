@@ -9,6 +9,8 @@
 mod closing;
 #[cfg(feature = "atna")]
 mod escaping;
+#[cfg(any(feature = "atna", feature = "feed"))]
+mod failure;
 #[cfg(feature = "atna")]
 mod forwarder;
 #[cfg(feature = "atna")]
