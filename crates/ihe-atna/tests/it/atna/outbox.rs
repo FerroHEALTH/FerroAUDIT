@@ -10,7 +10,7 @@ use std::collections::VecDeque;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
-use ihe_atna::atna::forwarder::{Forwarder, Outbox, OutboxError};
+use ihe_atna::atna::forwarder::{Failure, Forwarder, Outbox, OutboxError};
 #[cfg(feature = "atna")]
 use ihe_atna::atna::repository::{Repository, Timeouts};
 use ihe_atna::atna::spool::{Depth, Stored};
@@ -25,12 +25,13 @@ use url::Url;
 use crate::timing;
 
 /// A caller's store: a queue in memory, each message by its sequence number,
-/// with what the forwarder removed and moved aside.
+/// with what the forwarder removed, moved aside and reported.
 #[derive(Debug, Default)]
 pub(crate) struct Table {
     waiting: Mutex<VecDeque<(u64, Vec<u8>)>>,
     removed: Mutex<Vec<u64>>,
     quarantined: Mutex<Vec<u64>>,
+    failures: Mutex<Vec<Failure>>,
 }
 
 fn held<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -51,6 +52,10 @@ impl Table {
 
     pub(crate) fn removed(&self) -> Vec<u64> {
         held(&self.removed).clone()
+    }
+
+    pub(crate) fn failures(&self) -> Vec<Failure> {
+        held(&self.failures).clone()
     }
 
     #[cfg(feature = "feed")]
@@ -82,6 +87,10 @@ impl Outbox for Table {
         held(&self.waiting).retain(|(kept, _)| *kept != sequence);
         held(&self.quarantined).push(sequence);
         Ok(())
+    }
+
+    async fn failed(&self, failure: Failure) {
+        held(&self.failures).push(failure);
     }
 
     fn depth(&self) -> Depth {
@@ -171,5 +180,9 @@ async fn a_refused_record_is_moved_aside_in_the_callers_store() {
     }
     running.abort();
     assert_eq!(table.quarantined(), vec![1], "moved aside");
+    assert!(
+        table.failures().is_empty(),
+        "a refusal is no failed attempt"
+    );
     assert!(table.removed().is_empty(), "never counted as delivered");
 }

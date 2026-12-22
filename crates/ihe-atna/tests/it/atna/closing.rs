@@ -65,7 +65,7 @@ fn frame(octets: usize, fill: u8) -> Vec<u8> {
 }
 
 /// A TLS acceptor for `pki`'s leaf.
-fn acceptor(pki: &Pki) -> TlsAcceptor {
+pub(crate) fn acceptor(pki: &Pki) -> TlsAcceptor {
     let provider = Arc::new(rustls::crypto::aws_lc_rs::default_provider());
     let config = rustls::ServerConfig::builder_with_provider(provider)
         .with_safe_default_protocol_versions()

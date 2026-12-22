@@ -38,9 +38,9 @@ use tokio::sync::Notify;
 
 use super::chain;
 #[cfg(feature = "feed")]
-use super::feed::{FeedError, FeedRepository};
+use super::feed::{FeedError, FeedRepository, FeedSendError};
 #[cfg(feature = "atna")]
-use super::repository::{Connection, Repository};
+use super::repository::{Connection, Repository, SendError};
 #[cfg(any(feature = "feed", feature = "arr"))]
 use super::retry::Wait;
 use super::retry::{Backoff, Retry};
@@ -69,6 +69,61 @@ pub struct Status {
     pub durable: bool,
     /// The messages the store refused for want of room since it opened.
     pub refused: u64,
+}
+
+/// Why an attempt to deliver to a syslog or FHIR Feed repository failed, as a
+/// class with no text and no record content.
+///
+/// The error itself is in the forwarder's log. No specification governs what
+/// a sender reports of its own failures: our own design.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum Failure {
+    /// The TCP connection to a syslog repository could not be opened: the
+    /// host is unknown or down, or refuses the port.
+    Connect,
+    /// The TLS handshake with a syslog repository failed, as over a
+    /// certificate no trust root of the caller signed.
+    Handshake,
+    /// A syslog repository did not finish a step within its timeout.
+    Timeout,
+    /// The frame could not be written to a syslog repository's connection.
+    Write,
+    /// A FHIR Feed repository was not sent to or did not answer; the caller's
+    /// `FeedClient` holds the reason.
+    Transport,
+    /// No credential for a FHIR Feed repository could be had, or the
+    /// repository did not accept it (`401`).
+    Credentials,
+    /// A FHIR Feed repository answered this HTTP status, which may pass.
+    Status(u16),
+}
+
+#[cfg(feature = "atna")]
+impl From<&SendError> for Failure {
+    fn from(error: &SendError) -> Self {
+        match error {
+            SendError::Connect(_) => Self::Connect,
+            SendError::Handshake(_) => Self::Handshake,
+            SendError::Timeout(_) => Self::Timeout,
+            SendError::Write(_) => Self::Write,
+        }
+    }
+}
+
+#[cfg(feature = "feed")]
+impl From<&FeedError> for Failure {
+    fn from(error: &FeedError) -> Self {
+        match error {
+            FeedError::Send(FeedSendError::Transport(_)) => Self::Transport,
+            FeedError::Send(FeedSendError::Credentials(_)) | FeedError::Unauthorized => {
+                Self::Credentials
+            }
+            FeedError::Rejected { status } | FeedError::Unavailable { status, .. } => {
+                Self::Status(status.as_u16())
+            }
+        }
+    }
 }
 
 /// A durable store a forwarder delivers from, oldest first: the crate's
@@ -123,6 +178,18 @@ pub trait Outbox: Send + Sync + fmt::Debug {
     /// An [`OutboxError`] when it cannot be moved.
     async fn quarantine(&self, sequence: u64) -> Result<(), OutboxError>;
 
+    /// Learns that an attempt to deliver to the syslog or FHIR Feed
+    /// repository failed for `failure`; the forwarder calls it once for each
+    /// such attempt and waits for it before it backs off, so it should return
+    /// soon. The message stays stored and is tried again.
+    ///
+    /// A message the repository refused is no failed attempt
+    /// ([`Outbox::quarantine`]). A store that reports nothing keeps this
+    /// default, which does nothing.
+    async fn failed(&self, failure: Failure) {
+        let _unreported = failure;
+    }
+
     /// What the store holds now.
     fn depth(&self) -> Depth;
 
@@ -160,6 +227,10 @@ impl<O: Outbox + ?Sized> Outbox for Arc<O> {
 
     async fn quarantine(&self, sequence: u64) -> Result<(), OutboxError> {
         O::quarantine(self, sequence).await
+    }
+
+    async fn failed(&self, failure: Failure) {
+        O::failed(self, failure).await;
     }
 
     fn depth(&self) -> Depth {
@@ -544,6 +615,7 @@ impl<O: Outbox> Forwarder<O> {
                             error = %chain(&error),
                             "the audit repository could not be reached; its messages stay spooled"
                         );
+                        self.outbox.failed(Failure::from(&error)).await;
                         self.back_off(&mut backoff).await;
                         continue;
                     }
@@ -554,6 +626,7 @@ impl<O: Outbox> Forwarder<O> {
                     error = %chain(&error),
                     "an audit message could not be delivered; the connection is dropped and the message stays spooled"
                 );
+                self.outbox.failed(Failure::from(&error)).await;
                 self.back_off(&mut backoff).await;
                 continue;
             }
@@ -616,6 +689,7 @@ impl<O: Outbox> Forwarder<O> {
                         records = records.len(),
                         "a Bundle of AuditEvents could not be delivered; they stay spooled"
                     );
+                    self.outbox.failed(Failure::from(&error)).await;
                     self.back_off_asked(&mut backoff, error.retry_after()).await;
                     continue;
                 }
@@ -644,6 +718,7 @@ impl<O: Outbox> Forwarder<O> {
                             error = %chain(&error),
                             "an AuditEvent could not be delivered; it stays spooled"
                         );
+                        self.outbox.failed(Failure::from(&error)).await;
                         self.back_off_asked(&mut backoff, error.retry_after()).await;
                         break;
                     }

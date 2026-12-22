@@ -218,7 +218,10 @@ The forwarder delivers from any `Outbox`: the spool is one, and a product
 that keeps its records in its own durable store, such as a database table,
 implements the trait and gets the same delivery, backoff and quarantine
 (ITI TF-2 §3.20.4.1.1 leaves where a record is stored to the sender). The
-spool's events log under the target `ihe_atna::atna::spool` and the
+forwarder tells the `Outbox` why each delivery attempt failed, as a `Failure`
+class with no text and no record content, so a product can show its operator
+that a certificate is not trusted apart from a host that is down (no
+specification governs that report: our own design). The spool's events log under the target `ihe_atna::atna::spool` and the
 forwarder's under `ihe_atna::atna::forwarder`, both constants of
 `atna::targets` that never follow the module layout. No specification
 governs the targets: our own design.
