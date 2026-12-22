@@ -1335,7 +1335,7 @@ dependencies = [
  "ihe-atna",
  "jiff",
  "jsonschema",
- "openehr-base",
+ "openehr-base 0.19.0",
  "openehr-rm",
  "pgp",
  "proptest",
@@ -2730,9 +2730,21 @@ checksum = "c08d65885ee38876c4f86fa503fb49d7b507c2b62552df7c70b2fce627e06381"
 
 [[package]]
 name = "openehr-base"
-version = "0.14.0"
+version = "0.14.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "eb58d9fcbe03f8204af6803426823be5cfb2a99bfd3cee16a9fa2d93f9de9c28"
+checksum = "e6abba2a75c94a0169472455ca41ffe4bd73b29f92f9600976cdc4559f4cf56b"
+dependencies = [
+ "serde",
+ "serde_json",
+ "thiserror",
+ "uuid",
+]
+
+[[package]]
+name = "openehr-base"
+version = "0.19.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3eae962c1c7c401e489e41dd6b313766391ae35cce746f54f7f445a5c0a2c74d"
 dependencies = [
  "serde",
  "serde_json",
@@ -2746,7 +2758,7 @@ version = "0.14.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c25824daec1925881567a88c0212e26b738326b00cd886c64309f9e26a1eaef5"
 dependencies = [
- "openehr-base",
+ "openehr-base 0.14.2",
  "rust_decimal",
  "ryu-js",
  "serde",
@@ -4157,7 +4169,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
 dependencies = [
  "fastrand",
- "getrandom 0.3.4",
+ "getrandom 0.4.3",
  "once_cell",
  "rustix",
  "windows-sys 0.61.2",

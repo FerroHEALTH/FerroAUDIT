@@ -92,7 +92,7 @@ jsonschema = { version = "0.65.0", default-features = false }
 # Test-only: FerroEHR's archetype-id parser, which the category map's
 # ARCHETYPE_ID check is held to, on the line openehr-rm builds on. Verified on
 # crates.io 2026-12-12.
-openehr-base = "0.14.0"
+openehr-base = "0.19.0"
 # The checkpoint witness (ehds-logging feature `witness`): FerroEHR's draft
 # ACCESS_LOG_CHECKPOINT as openehr-rm generates it, behind its `draft`
 # feature; its `terminology` feature (openehr-term) stays off. FerroEHR's
