@@ -55,7 +55,7 @@ fhir-search = "0.2.0"
 # builds TLS through ferrohealth-server's `TlsClient`, which offers
 # X25519MLKEM768 first: the same Licensor's BUSL-1.1 code. Verified on
 # crates.io 2026-12-03 (0.41.0).
-ferrohealth-smart = { version = "0.41.0", default-features = false, features = ["fetch", "server-tls"] }
+ferrohealth-smart = { version = "0.44.0", default-features = false, features = ["fetch", "server-tls"] }
 # The family's one mask, which `redact::REDACTED` and `redact::RedactedUrl`
 # render through: the same Licensor's BUSL-1.1 code. Verified on crates.io
 # 2026-10-26 (0.2.0).
