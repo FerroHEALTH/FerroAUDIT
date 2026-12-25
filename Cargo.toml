@@ -97,7 +97,7 @@ openehr-base = "0.14.0"
 # ACCESS_LOG_CHECKPOINT as openehr-rm generates it, behind its `draft`
 # feature; its `terminology` feature (openehr-term) stays off. FerroEHR's
 # 0.14 line, so its path crates patch it. Verified on crates.io 2026-12-12.
-openehr-rm = { version = "0.14.0", default-features = false }
+openehr-rm = { version = "0.19.0", default-features = false }
 # Test-only: the TLS table the tests' reader of TLS material for the FHIR
 # Feed's test client takes; the same Licensor's BUSL-1.1 code, already
 # linked through ferrohealth-smart.
